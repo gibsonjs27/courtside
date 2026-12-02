@@ -793,6 +793,7 @@ struct LibraryView: View {
     private func gameDetails(_ selectedGame: Game) -> some View {
         let game = backup.games.first { $0.id == selectedGame.id } ?? selectedGame
         let stats = AnalyticsGameValues(game: game)
+        let clips = backup.clips.filter { $0.gameID == game.id }
         return List {
             Section {
                 GameScoreSummary(game: game, stats: stats)
@@ -832,7 +833,7 @@ struct LibraryView: View {
                 }
             }
             Section("Video") {
-                ForEach(backup.clips.filter { $0.gameID == game.id }) { clip in
+                ForEach(clips) { clip in
                     HighlightClipRow(clip: clip, onPlay: { play(clip) }, onEdit: {
                         clipToEdit = clip
                     })
@@ -846,6 +847,13 @@ struct LibraryView: View {
                 Button("Add Video from Files", systemImage: "folder") {
                     clipGame = game
                     importing = true
+                }
+                .disabled(busy)
+            }
+            Section {
+                DeleteGameButton(game: game, hasClips: !clips.isEmpty) {
+                    try Library.deleteGame(game.id, from: container)
+                    reload()
                 }
                 .disabled(busy)
             }
@@ -2481,6 +2489,47 @@ private enum GameResult: String {
         case .win: .green
         case .loss: .red
         case .tie: .secondary
+        }
+    }
+}
+
+private struct DeleteGameButton: View {
+    let game: Game
+    let hasClips: Bool
+    let onDelete: () throws -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirming = false
+    @State private var deletionError: String?
+
+    var body: some View {
+        Button("Delete Game", systemImage: "trash", role: .destructive) {
+            confirming = true
+        }
+        .alert("Delete this game?", isPresented: $confirming) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete Game", role: .destructive) {
+                do {
+                    try onDelete()
+                    dismiss()
+                } catch {
+                    deletionError = error.localizedDescription
+                }
+            }
+        } message: {
+            if hasClips {
+                Text("The game against \(game.opponent), its stats, and its attached video entries will be removed from Courtside.")
+            } else {
+                Text("The game against \(game.opponent) and its stats will be removed from Courtside.")
+            }
+        }
+        .alert("Couldn’t Delete Game", isPresented: Binding(
+            get: { deletionError != nil },
+            set: { if !$0 { deletionError = nil } }
+        )) {
+            Button("OK", role: .cancel) { deletionError = nil }
+        } message: {
+            Text(deletionError ?? "")
         }
     }
 }

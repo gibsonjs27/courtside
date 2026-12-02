@@ -125,6 +125,23 @@ public enum Library {
         try context.save()
     }
 
+    /// Removes a game and its clip records in one save.
+    @MainActor
+    public static func deleteGame(_ id: UUID, from container: ModelContainer) throws {
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        let key = "game/" + id.uuidString
+        let records = try context.fetch(FetchDescriptor<LibraryRecord>(
+            predicate: #Predicate { $0.key == key || $0.kind == "clip" }
+        ))
+        let decoder = JSONDecoder()
+        for record in records {
+            let belongsToGame = try record.key == key || decoder.decode(Clip.self, from: record.payload).gameID == id
+            if belongsToGame { context.delete(record) }
+        }
+        try context.save()
+    }
+
     /// Saves a user edit to an existing game. Backup imports intentionally remain insert-only.
     @MainActor
     public static func update(_ game: Game, into container: ModelContainer, replacing previous: Game? = nil) throws {

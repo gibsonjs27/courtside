@@ -319,3 +319,28 @@ private func sampleGame() -> Game { Game(date: "2026-01-12", opponent: "Syntheti
     #expect(corrected.corrections.count == 1)
     #expect(corrected.events == oldGame.events)
 }
+
+@Test @MainActor func deletingGameRemovesItsClipsAndPreservesOtherGames() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let url = folder.appendingPathComponent("library.store")
+    let deletedGame = sampleGame()
+    let keptGame = sampleGame()
+    let media = Data([1, 2, 3])
+    let digest = Backup.digest(media)
+    let deletedClip = Clip(id: UUID(), gameID: deletedGame.id, title: "Deleted", filename: "game.mov", sha256: digest)
+    let keptClip = Clip(id: UUID(), gameID: keptGame.id, title: "Kept", filename: "game.mov", sha256: digest)
+    let container = try Library.open(storeURL: url)
+    try Library.merge(Backup(games: [deletedGame, keptGame], clips: [deletedClip, keptClip]), into: container)
+
+    try Library.deleteGame(deletedGame.id, from: container)
+    try Library.deleteGame(deletedGame.id, from: container)
+
+    let reopened = try Library.open(storeURL: url)
+    let remaining = try Library.snapshot(ModelContext(reopened))
+    #expect(remaining.games == [keptGame])
+    #expect(remaining.clips == [keptClip])
+    let backup = try remaining.package(media: [keptClip.storageName: media])
+    #expect(try Backup.read(backup).0 == remaining)
+}
