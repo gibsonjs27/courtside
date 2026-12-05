@@ -439,6 +439,20 @@ struct LibraryView: View {
     @State private var us = ""
     @State private var them = ""
     @State private var newGameVenue = ""
+    @State private var newGameLabel: GameLabel?
+    @State private var newGameTeamSeasonID: UUID?
+    @AppStorage("selectedTeamSeasonID") private var selectedTeamSeasonKey = ""
+
+    private var teamSeasons: [TeamSeason] { backup.profile?.teamSeasons ?? [] }
+
+    private var selectedTeamSeason: Binding<UUID?> {
+        Binding {
+            teamSeasons.first { $0.id.uuidString == selectedTeamSeasonKey }?.id
+        } set: { id in
+            selectedTeamSeasonKey = id?.uuidString ?? ""
+        }
+    }
+    @AppStorage("excludeTournamentGamesFromRecord") private var excludeTournamentGames = false
     @State private var busy = false
     @State private var message: String?
     @State private var playback: Playback?
@@ -457,6 +471,8 @@ struct LibraryView: View {
                         profile: backup.profile,
                         summary: AnalyticsSummary(games: backup.games),
                         games: backup.games,
+                        excludeTournamentGames: excludeTournamentGames,
+                        selectedTeamSeasonID: selectedTeamSeason,
                         onShowPlayer: { showingPlayerCard = true }
                     )
                 }
@@ -540,8 +556,9 @@ struct LibraryView: View {
         }
         .sheet(isPresented: $newGame) { gameForm }
         .sheet(isPresented: $startingLiveGame) {
-            LiveGameSetup { opponent, venue in
-                startLiveGame(opponent: opponent, venue: venue)
+            LiveGameSetup(teamSeasons: teamSeasons, initialTeamSeasonID: selectedTeamSeason.wrappedValue) {
+                opponent, venue, label, teamSeasonID in
+                startLiveGame(opponent: opponent, venue: venue, label: label, teamSeasonID: teamSeasonID)
             }
         }
         .sheet(isPresented: $editingProfile) {
@@ -563,7 +580,7 @@ struct LibraryView: View {
             ICloudSyncStatusView(cloudContainer: cloud)
         }
         .sheet(item: $gameToEdit) { game in
-            GameEditor(game: game) { updated in
+            GameEditor(game: game, teamSeasons: teamSeasons) { updated in
                 try Library.update(updated, into: container, replacing: game)
                 reload()
                 message = "Game saved."
@@ -663,6 +680,13 @@ struct LibraryView: View {
                 Button("Player Profile", systemImage: "person.crop.circle") { editingProfile = true }
             }
             Section {
+                Toggle("Exclude tournament games", isOn: $excludeTournamentGames)
+            } header: {
+                Text("Team Record")
+            } footer: {
+                Text("Show the regular-season record on the dashboard. Tournament games stay in your library and player stats.")
+            }
+            Section {
                 Button("iCloud Sync Status", systemImage: "icloud") { showingICloudStatus = true }
                 if cloud != nil {
                     Button("Copy Videos to iCloud Drive", systemImage: "icloud.and.arrow.up") {
@@ -725,8 +749,11 @@ struct LibraryView: View {
                 TextField("Our score", text: $us).keyboardType(.numberPad)
                 TextField("Their score", text: $them).keyboardType(.numberPad)
                 GameVenuePicker(venue: $newGameVenue)
+                GameLabelPicker(label: $newGameLabel)
+                TeamSeasonPicker(seasons: teamSeasons, selection: $newGameTeamSeasonID)
             }
             .navigationTitle("Add Game")
+            .onAppear { newGameTeamSeasonID = selectedTeamSeason.wrappedValue }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { newGame = false } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -736,6 +763,8 @@ struct LibraryView: View {
                                         opponent: opponent.trimmingCharacters(in: .whitespacesAndNewlines),
                                         us: home, them: away)
                         game.venue = newGameVenue.nilIfBlank
+                        game.label = newGameLabel
+                        game.teamSeasonID = newGameTeamSeasonID
                         game.playerID = backup.profile?.id
                         newGame = false
                         perform {
@@ -745,6 +774,7 @@ struct LibraryView: View {
                             us = ""
                             them = ""
                             newGameVenue = ""
+                            newGameLabel = nil
                         }
                     }.disabled(opponent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
                                (Int(us) ?? -1) < 0 || (Int(them) ?? -1) < 0)
@@ -793,6 +823,11 @@ struct LibraryView: View {
                 GameScoreSummary(game: game, stats: stats)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
+            }
+            if let season = teamSeasons.first(where: { $0.id == game.teamSeasonID }) {
+                Section("Team Season") {
+                    Text(season.title)
+                }
             }
             if let time = game.playingTime {
                 Section("Playing Time by Period") {
@@ -879,9 +914,11 @@ struct LibraryView: View {
         }
     }
 
-    private func startLiveGame(opponent: String, venue: String?) {
+    private func startLiveGame(opponent: String, venue: String?, label: GameLabel?, teamSeasonID: UUID?) {
         var game = Game(date: GameDay.formatter().string(from: .now), opponent: opponent, us: 0, them: 0)
         game.venue = venue
+        game.label = label
+        game.teamSeasonID = teamSeasonID
         game.status = "live"
         game.mode = "live"
         game.period = 1
@@ -981,11 +1018,21 @@ struct LibraryView: View {
 }
 
 private struct LiveGameSetup: View {
-    let onStart: (String, String?) -> Void
+    let teamSeasons: [TeamSeason]
+    let onStart: (String, String?, GameLabel?, UUID?) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var opponent = ""
     @State private var venue = ""
+    @State private var label: GameLabel?
+    @State private var teamSeasonID: UUID?
+
+    init(teamSeasons: [TeamSeason], initialTeamSeasonID: UUID?,
+         onStart: @escaping (String, String?, GameLabel?, UUID?) -> Void) {
+        self.teamSeasons = teamSeasons
+        _teamSeasonID = State(initialValue: initialTeamSeasonID)
+        self.onStart = onStart
+    }
 
     var body: some View {
         NavigationStack {
@@ -994,6 +1041,8 @@ private struct LiveGameSetup: View {
                     TextField("Opponent", text: $opponent)
                         .textInputAutocapitalization(.words)
                     GameVenuePicker(venue: $venue)
+                    GameLabelPicker(label: $label)
+                    TeamSeasonPicker(seasons: teamSeasons, selection: $teamSeasonID)
                 }
                 Section {
                     Text("The game is saved immediately and can be resumed even without a connection.")
@@ -1008,7 +1057,7 @@ private struct LiveGameSetup: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Start") {
-                        onStart(opponent.trimmingCharacters(in: .whitespacesAndNewlines), venue.nilIfBlank)
+                        onStart(opponent.trimmingCharacters(in: .whitespacesAndNewlines), venue.nilIfBlank, label, teamSeasonID)
                         dismiss()
                     }
                     .disabled(opponent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -1464,6 +1513,7 @@ private struct CorrectionHistoryRow: View {
 
 private struct GameEditor: View {
     let game: Game
+    let teamSeasons: [TeamSeason]
     let onSave: (Game) throws -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -1474,14 +1524,17 @@ private struct GameEditor: View {
     @State private var notes: String
     @State private var grade: String
     @State private var venue: String
+    @State private var label: GameLabel?
+    @State private var teamSeasonID: UUID?
     @State private var counts: [String: Int]
     @State private var events: [Play]
     @State private var scoreReferencePoints: Int
     @State private var saveError: String?
     @State private var playingTimeEdits = PlayingTimeEdits()
 
-    init(game: Game, onSave: @escaping (Game) throws -> Void) {
+    init(game: Game, teamSeasons: [TeamSeason], onSave: @escaping (Game) throws -> Void) {
         self.game = game
+        self.teamSeasons = teamSeasons
         self.onSave = onSave
         _date = State(initialValue: GameDay.formatter().date(from: game.date) ?? .now)
         _opponent = State(initialValue: game.opponent)
@@ -1490,6 +1543,8 @@ private struct GameEditor: View {
         _notes = State(initialValue: game.notes)
         _grade = State(initialValue: game.grade ?? "")
         _venue = State(initialValue: game.venue ?? "")
+        _label = State(initialValue: game.label)
+        _teamSeasonID = State(initialValue: game.teamSeasonID)
         _counts = State(initialValue: game.counts)
         _events = State(initialValue: game.events)
         _scoreReferencePoints = State(initialValue: game.events.reduce(0) { $0 + $1.points })
@@ -1505,7 +1560,10 @@ private struct GameEditor: View {
                     them: $them,
                     notes: $notes,
                     grade: $grade,
-                    venue: $venue
+                    venue: $venue,
+                    label: $label,
+                    teamSeasonID: $teamSeasonID,
+                    teamSeasons: teamSeasons
                 )
                 if game.mode == "live" {
                     LiveEventsEditor(events: $events, gamePeriod: game.period)
@@ -1563,6 +1621,8 @@ private struct GameEditor: View {
         updated.notes = notes
         updated.grade = grade.nilIfBlank
         updated.venue = venue.nilIfBlank
+        updated.label = label
+        updated.teamSeasonID = teamSeasonID
         if updated.mode == "box" { updated.counts = counts }
         if updated.mode == "live" { updated.events = events }
         playingTimeEdits.apply(to: &updated)
@@ -1587,6 +1647,8 @@ private struct GameEditor: View {
         if original.notes != updated.notes { changes.append("notes") }
         if original.grade != updated.grade { changes.append("grade") }
         if original.venue != updated.venue { changes.append("venue") }
+        if original.label != updated.label { changes.append("game label") }
+        if original.teamSeasonID != updated.teamSeasonID { changes.append("team season") }
         if original.mode == "box" && original.counts != updated.counts { changes.append("manual box score") }
         if original.events != updated.events { changes.append("live-game events") }
         guard !changes.isEmpty else { return nil }
@@ -1616,6 +1678,7 @@ private struct ProfileEditor: View {
     @State private var phone: String
     @State private var recruitingBio: String
     @State private var photoData: Data?
+    @State private var teamSeasons: [TeamSeason]
     let onSave: (Profile) -> Void
 
     init(profile: Profile?, onSave: @escaping (Profile) -> Void) {
@@ -1638,6 +1701,7 @@ private struct ProfileEditor: View {
         _phone = State(initialValue: profile.phone)
         _recruitingBio = State(initialValue: profile.recruitingBio)
         _photoData = State(initialValue: profile.photoData)
+        _teamSeasons = State(initialValue: profile.teamSeasons)
         self.onSave = onSave
     }
 
@@ -1656,6 +1720,7 @@ private struct ProfileEditor: View {
                     height: $height,
                     weight: $weight
                 )
+                TeamSeasonsSection(seasons: $teamSeasons)
                 SchoolBrandingEditor(school: $school, website: $schoolWebsite, primary: $themePrimary, secondary: $themeSecondary)
                 RecruitingDetailsEditor(
                     gpa: $gpa,
@@ -1695,7 +1760,8 @@ private struct ProfileEditor: View {
             email: email.trimmingCharacters(in: .whitespacesAndNewlines),
             phone: phone.trimmingCharacters(in: .whitespacesAndNewlines),
             recruitingBio: recruitingBio.trimmingCharacters(in: .whitespacesAndNewlines),
-            photoData: photoData
+            photoData: photoData,
+            teamSeasons: teamSeasons
         )
         onSave(profile)
         dismiss()
@@ -2589,7 +2655,7 @@ private struct GameScoreSummary: View {
                 Text(GameResult(game).map { $0.rawValue.capitalized } ?? "Live")
                     .font(.subheadline.weight(.bold))
                 Spacer()
-                Text([game.date, game.venue?.nilIfBlank].compactMap { $0 }.joined(separator: " · "))
+                Text([game.date, game.venue?.nilIfBlank, game.label?.rawValue].compactMap { $0 }.joined(separator: " · "))
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.8))
             }
@@ -2679,8 +2745,9 @@ private struct GameRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-                if let venue = game.venue?.nilIfBlank {
-                    Text(venue)
+                let details = [game.venue?.nilIfBlank, game.label?.rawValue].compactMap { $0 }
+                if !details.isEmpty {
+                    Text(details.joined(separator: " · "))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -2717,6 +2784,8 @@ private struct LibraryOverview: View {
     let profile: Profile?
     let summary: AnalyticsSummary
     let games: [Game]
+    let excludeTournamentGames: Bool
+    @Binding var selectedTeamSeasonID: UUID?
     let onShowPlayer: () -> Void
 
     var body: some View {
@@ -2740,16 +2809,33 @@ private struct LibraryOverview: View {
             .buttonStyle(.plain)
             .accessibilityHint("Shows the full player card")
 
+            if let seasons = profile?.teamSeasons, !seasons.isEmpty {
+                Picker("Record Season", selection: $selectedTeamSeasonID) {
+                    Text("All Teams (\(String(recordYear)))").tag(nil as UUID?)
+                    ForEach(seasons) { season in
+                        Text(season.title).tag(Optional(season.id))
+                    }
+                }
+                .pickerStyle(.menu)
+                .tint(.white)
+            }
+
             HStack {
                 Label {
-                    Text("Team Record (\(String(recordYear)))")
+                    Text(selectedTeamSeasonID == nil ? "Team Record (\(String(recordYear)))" : "Team Record")
                 } icon: {
                     Image(systemName: "sportscourt")
                 }
                 .font(.subheadline.weight(.semibold))
                 Spacer()
-                Text(teamRecord)
-                    .font(.subheadline.weight(.bold).monospacedDigit())
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(teamRecord)
+                        .font(.subheadline.weight(.bold).monospacedDigit())
+                    Text(excludeTournamentGames ? "Regular season (district)" : "Overall (district)")
+                        .font(.caption2)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(recordAccessibilityLabel)
             }
             .foregroundStyle(.white)
 
@@ -2767,17 +2853,23 @@ private struct LibraryOverview: View {
         Calendar(identifier: .gregorian).component(.year, from: Date())
     }
 
+    private var overallRecord: TeamRecord {
+        TeamRecord(games: games, year: selectedTeamSeasonID == nil ? recordYear : nil,
+                   teamSeasonID: selectedTeamSeasonID, excludingTournaments: excludeTournamentGames)
+    }
+
+    private var districtRecord: TeamRecord {
+        TeamRecord(games: games, year: selectedTeamSeasonID == nil ? recordYear : nil,
+                   teamSeasonID: selectedTeamSeasonID, districtOnly: true)
+    }
+
     private var teamRecord: String {
-        let yearPrefix = "\(recordYear)-"
-        var results: [GameResult: Int] = [:]
-        for game in games where game.date.hasPrefix(yearPrefix) {
-            if let result = GameResult(game) { results[result, default: 0] += 1 }
-        }
-        let wins = results[.win, default: 0]
-        let losses = results[.loss, default: 0]
-        let ties = results[.tie, default: 0]
-        let record = "\(wins)–\(losses)"
-        return ties == 0 ? record : "\(record)–\(ties)"
+        "\(overallRecord.displayValue) (\(districtRecord.displayValue))"
+    }
+
+    private var recordAccessibilityLabel: String {
+        let scope = excludeTournamentGames ? "Regular season" : "Overall"
+        return "\(scope), \(overallRecord.displayValue). District, \(districtRecord.displayValue)."
     }
 
     private var playerName: String { profile?.name.isEmpty == false ? profile?.name ?? "Your player" : "Your player" }
@@ -3080,7 +3172,11 @@ private struct CourtsideHelpView: View {
             switch page {
             case .help:
                 topic("Set up your player", "Open Player Profile from the dashboard menu or Settings. Add the player’s name, team, number, position, photo, and school colors.")
-                topic("Record a game", "Use Add Game (+) for Start Live Game or Add Final Score. In a live game, check the player in and out to track playing time. Select the quarter, log plays, and finalize the game when it ends. Open a saved game and tap Edit to update its details. For a final-score game, use Edit to enter the player’s box score.")
+                topic("Add a team season", "In Player Profile, go to Team Seasons and tap Add Team Season. Enter a team name and year, choose UIL or AAU, and set the player’s grade if applicable. Tap Add, then Save on the profile. You can add more than one team for the same year and grade.")
+                topic("Compare team records", "Use Record Season on the dashboard to choose a team or view All Teams for the current year. The record in parentheses is the district record. To exclude tournament games from the first record, go to Settings, then Team Record, and turn on Exclude tournament games. The player stat tiles show career totals.")
+                topic("Set up and label a game", "Use Add Game (+) to start a live game or add a final score. Choose a Team Season and optionally label the game District or Tournament. To assign an older game to a team or change its label or date, open the game and tap Edit.")
+                topic("Track a live game", "Select the quarter, then use Check In and Check Out to track playing time. Use Pause and Resume when needed. Tap a stat to log it or use the score buttons to adjust either team’s score. Tap Finalize when the game ends.")
+                topic("Fix or add a stat after the game", "Open the game and tap Edit. Under Game Events, tap an event to correct its stat or period, or tap Add Missed Event to record a play. Made-shot changes adjust your team’s score. Tap Save on the game to apply your edits. For a final-score game, change the box-score totals directly in Edit.")
                 topic("Explore stats", "Open Stats under Player. Career includes all finalized games. Use Grade or Games to select one or more entries, then choose the stats to compare. Drag across a chart or use Inspect Game to read individual values. Set a game’s grade in its Edit screen.")
                 topic("Add and watch videos", "Open a game and add a video from Photos or Files. Browse or play clips from the game or the Videos shortcut under Player.")
                 topic("Back up and restore", "Use Settings to export a .courtside backup to Files. Import Backup adds records, skips identical copies, and reports conflicts. Replace Library from Backup restores the selected library after confirmation and saving a backup of the current one.")
@@ -3628,6 +3724,139 @@ private struct GameVenuePicker: View {
     }
 }
 
+private struct GameLabelPicker: View {
+    @Binding var label: GameLabel?
+
+    var body: some View {
+        Picker("Game Label", selection: $label) {
+            Text("No Label").tag(nil as GameLabel?)
+            ForEach(GameLabel.allCases, id: \.self) { option in
+                Text(option.rawValue).tag(Optional(option))
+            }
+        }
+    }
+}
+
+private struct TeamSeasonPicker: View {
+    let seasons: [TeamSeason]
+    @Binding var selection: UUID?
+
+    var body: some View {
+        if !seasons.isEmpty || selection != nil {
+            Picker("Team Season", selection: $selection) {
+                Text("Unassigned").tag(nil as UUID?)
+                ForEach(seasons) { season in
+                    Text(season.title).tag(Optional(season.id))
+                }
+                if let selection, !seasons.contains(where: { $0.id == selection }) {
+                    Text("Unavailable Season").tag(Optional(selection))
+                }
+            }
+        }
+    }
+}
+
+private struct TeamSeasonsSection: View {
+    @Binding var seasons: [TeamSeason]
+
+    var body: some View {
+        Section("Team Seasons") {
+            ForEach(seasons) { season in
+                NavigationLink(season.title) {
+                    TeamSeasonEditor(season: season) { updated in
+                        guard let index = seasons.firstIndex(where: { $0.id == updated.id }) else { return }
+                        seasons[index] = updated
+                    }
+                }
+            }
+            NavigationLink {
+                TeamSeasonEditor { seasons.append($0) }
+            } label: {
+                Label("Add Team Season", systemImage: "plus.circle")
+            }
+        }
+    }
+}
+
+private struct TeamSeasonEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var season: TeamSeason
+    @State private var year: String
+    @State private var validationMessage = ""
+    @State private var showingValidation = false
+    let isNew: Bool
+    let onSave: (TeamSeason) -> Void
+
+    init(season: TeamSeason? = nil, onSave: @escaping (TeamSeason) -> Void) {
+        let draft = season ?? TeamSeason(name: "", year: Calendar(identifier: .gregorian).component(.year, from: .now),
+                                         league: .uil)
+        _season = State(initialValue: draft)
+        _year = State(initialValue: String(draft.year))
+        isNew = season == nil
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        Form {
+            LabeledContent("Team Name") {
+                TextField("Required", text: $season.name)
+                    .textInputAutocapitalization(.words)
+                    .multilineTextAlignment(.trailing)
+                    .accessibilityLabel("Team Name")
+            }
+            Picker("League", selection: $season.league) {
+                ForEach(TeamSeason.League.allCases, id: \.self) { league in
+                    Text(league.rawValue).tag(league)
+                }
+            }
+            LabeledContent("Year") {
+                TextField("Year", text: $year)
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+            }
+            Picker("High School Grade", selection: $season.grade) {
+                Text("No Grade").tag(nil as Int?)
+                ForEach(9...12, id: \.self) { grade in
+                    Text("Grade \(grade)").tag(Optional(grade))
+                }
+            }
+        }
+        .navigationTitle(isNew ? "Add Team Season" : "Edit Team Season")
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(isNew ? "Add" : "Done", action: save)
+            }
+        }
+        .alert("Check Team Season", isPresented: $showingValidation) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(validationMessage)
+        }
+    }
+
+    private func save() {
+        guard let name = season.name.nilIfBlank else {
+            validationMessage = "Enter a team name, such as your school or AAU club."
+            showingValidation = true
+            return
+        }
+        guard let validYear else {
+            validationMessage = "Enter a four-digit year, such as 2026."
+            showingValidation = true
+            return
+        }
+        season.name = name
+        season.year = validYear
+        onSave(season)
+        dismiss()
+    }
+
+    private var validYear: Int? {
+        guard let year = Int(year.trimmingCharacters(in: .whitespacesAndNewlines)), (1000...9999).contains(year) else { return nil }
+        return year
+    }
+}
+
 private struct GameDetailsEditor: View {
     @Binding var date: Date
     @Binding var opponent: String
@@ -3636,6 +3865,9 @@ private struct GameDetailsEditor: View {
     @Binding var notes: String
     @Binding var grade: String
     @Binding var venue: String
+    @Binding var label: GameLabel?
+    @Binding var teamSeasonID: UUID?
+    let teamSeasons: [TeamSeason]
 
     var body: some View {
         Section("Game") {
@@ -3644,6 +3876,8 @@ private struct GameDetailsEditor: View {
             TextField("Our score", text: $us).keyboardType(.numberPad)
             TextField("Their score", text: $them).keyboardType(.numberPad)
             GameVenuePicker(venue: $venue)
+            GameLabelPicker(label: $label)
+            TeamSeasonPicker(seasons: teamSeasons, selection: $teamSeasonID)
             TextField("Grade", text: $grade)
             TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...6)
         }

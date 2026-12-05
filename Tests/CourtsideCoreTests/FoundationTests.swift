@@ -388,3 +388,43 @@ private func sampleGame() -> Game { Game(date: "2026-01-12", opponent: "Syntheti
     #expect(GameDay.formatter(in: .gmt).string(from: evening) == "2026-12-06")
     #expect(calendar.component(.day, from: saved) == 5)
 }
+
+@Test func teamRecordUsesCompletedGamesAndCanExcludeTournaments() throws {
+    let unlabelled = sampleGame()
+    var district = Game(date: "2026-01-13", opponent: "District opponent", us: 48, them: 52)
+    district.label = .district
+    var tournament = Game(date: "2026-01-14", opponent: "Tournament opponent", us: 60, them: 40)
+    tournament.label = .tournament
+    var live = Game(date: "2026-01-15", opponent: "Live opponent", us: 0, them: 0)
+    live.status = "live"
+    let priorYear = Game(date: "2025-12-31", opponent: "Prior season", us: 60, them: 40)
+
+    let backup = Backup(games: [unlabelled, district, tournament, live, priorYear])
+    let (restored, _) = try Backup.read(backup.package(media: [:]))
+    #expect(restored.games == backup.games)
+    #expect(restored.games.first?.label == nil)
+    #expect(TeamRecord(games: restored.games, year: 2026).displayValue == "2–1")
+    #expect(TeamRecord(games: restored.games, year: 2026, districtOnly: true).displayValue == "0–1")
+    #expect(TeamRecord(games: restored.games, year: 2026, excludingTournaments: true).displayValue == "1–1")
+}
+
+@Test func sameYearTeamSeasonsKeepIndependentRecordsAfterBackup() throws {
+    let school = TeamSeason(name: "School", year: 2026, grade: 9, league: .uil)
+    let club = TeamSeason(name: "Club", year: 2026, grade: 9, league: .aau)
+    let profile = Profile(name: "Player", teamSeasons: [school, club])
+    var district = sampleGame()
+    district.teamSeasonID = school.id
+    district.label = .district
+    var tournament = Game(date: "2026-01-14", opponent: "Club opponent", us: 30, them: 40)
+    tournament.teamSeasonID = club.id
+    tournament.label = .tournament
+    let legacy = sampleGame()
+
+    let backup = Backup(games: [district, tournament, legacy], profile: profile)
+    let (restored, _) = try Backup.read(backup.package(media: [:]))
+    #expect(restored == backup)
+    #expect(TeamRecord(games: restored.games, teamSeasonID: school.id).displayValue == "1–0")
+    #expect(TeamRecord(games: restored.games, teamSeasonID: club.id).displayValue == "0–1")
+    #expect(TeamRecord(games: restored.games, teamSeasonID: club.id, excludingTournaments: true).displayValue == "0–0")
+    #expect(TeamRecord(games: restored.games, year: 2026).displayValue == "2–1")
+}

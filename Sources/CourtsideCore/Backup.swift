@@ -72,6 +72,38 @@ public struct PlayingTime: Codable, Equatable, Sendable {
     fileprivate init() {}
 }
 
+public enum GameLabel: String, Codable, CaseIterable, Sendable {
+    case district = "District"
+    case tournament = "Tournament"
+}
+
+public struct TeamRecord {
+    public private(set) var wins = 0
+    public private(set) var losses = 0
+    public private(set) var ties = 0
+
+    public init(games: [Game], year: Int? = nil, teamSeasonID: UUID? = nil, districtOnly: Bool = false, excludingTournaments: Bool = false) {
+        for game in games where game.status == "final" {
+            if let year, !game.date.hasPrefix("\(year)-") { continue }
+            if let teamSeasonID, game.teamSeasonID != teamSeasonID { continue }
+            guard !districtOnly || game.label == .district else { continue }
+            guard !excludingTournaments || game.label != .tournament else { continue }
+            if game.us > game.them {
+                wins += 1
+            } else if game.us < game.them {
+                losses += 1
+            } else {
+                ties += 1
+            }
+        }
+    }
+
+    public var displayValue: String {
+        let record = "\(wins)–\(losses)"
+        return ties == 0 ? record : "\(record)–\(ties)"
+    }
+}
+
 public struct Game: Codable, Equatable, Identifiable, Sendable {
     public static let stats = ["two", "three", "free", "missTwo", "missThree", "missFree",
                                "reb", "ast", "stl", "blk", "tov", "foul"]
@@ -117,6 +149,8 @@ public struct Game: Codable, Equatable, Identifiable, Sendable {
     public var published: Bool
     public var grade: String?
     public var venue: String?
+    public var label: GameLabel?
+    public var teamSeasonID: UUID?
 
     public init(date: String, opponent: String, us: Int, them: Int) {
         id = UUID()
@@ -140,7 +174,7 @@ public struct Game: Codable, Equatable, Identifiable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, playerID, rev, date, opponent, us, them, status, mode, period, periodLengthSeconds, clockRemainingSeconds
-        case playingTime, counts, events, corrections, notes, published, grade, venue
+        case playingTime, counts, events, corrections, notes, published, grade, venue, label, teamSeasonID
     }
 
     public init(from decoder: Decoder) throws {
@@ -165,6 +199,8 @@ public struct Game: Codable, Equatable, Identifiable, Sendable {
         published = try values.decode(Bool.self, forKey: .published)
         grade = try values.decodeIfPresent(String.self, forKey: .grade)
         venue = try values.decodeIfPresent(String.self, forKey: .venue)
+        label = try values.decodeIfPresent(GameLabel.self, forKey: .label)
+        teamSeasonID = try values.decodeIfPresent(UUID.self, forKey: .teamSeasonID)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -189,6 +225,8 @@ public struct Game: Codable, Equatable, Identifiable, Sendable {
         try values.encode(published, forKey: .published)
         try values.encodeIfPresent(grade, forKey: .grade)
         try values.encodeIfPresent(venue, forKey: .venue)
+        try values.encodeIfPresent(label, forKey: .label)
+        try values.encodeIfPresent(teamSeasonID, forKey: .teamSeasonID)
     }
 }
 
@@ -258,6 +296,33 @@ extension Game {
     }
 }
 
+public struct TeamSeason: Codable, Equatable, Identifiable, Sendable {
+    public enum League: String, Codable, CaseIterable, Sendable {
+        case uil = "UIL"
+        case aau = "AAU"
+    }
+
+    public var id: UUID
+    public var name: String
+    public var year: Int
+    public var grade: Int?
+    public var league: League
+
+    public init(id: UUID = UUID(), name: String, year: Int, grade: Int? = nil, league: League) {
+        self.id = id
+        self.name = name
+        self.year = year
+        self.grade = grade
+        self.league = league
+    }
+
+    public var title: String {
+        var parts = [name, league.rawValue, String(year)]
+        if let grade { parts.append("Grade \(grade)") }
+        return parts.joined(separator: " · ")
+    }
+}
+
 public struct Profile: Codable, Equatable, Sendable {
     public static let legacyID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
 
@@ -280,10 +345,11 @@ public struct Profile: Codable, Equatable, Sendable {
     public var recruitingBio: String
     /// A compact JPEG used only for the athlete's private profile and backup.
     public var photoData: Data?
+    public var teamSeasons: [TeamSeason]
 
     public init(id: UUID = UUID(), name: String, team: String = "", number: String = "", position: String = "",
                 season: String = "", school: String = "", graduationYear: String = "", height: String = "",
-                weight: String = "", schoolWebsite: String = "", themePrimary: String = "", themeSecondary: String = "", gpa: String = "", email: String = "", phone: String = "", recruitingBio: String = "", photoData: Data? = nil) {
+                weight: String = "", schoolWebsite: String = "", themePrimary: String = "", themeSecondary: String = "", gpa: String = "", email: String = "", phone: String = "", recruitingBio: String = "", photoData: Data? = nil, teamSeasons: [TeamSeason] = []) {
         self.id = id
         self.name = name
         self.team = team
@@ -302,10 +368,11 @@ public struct Profile: Codable, Equatable, Sendable {
         self.phone = phone
         self.recruitingBio = recruitingBio
         self.photoData = photoData
+        self.teamSeasons = teamSeasons
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, team, number, position, season, school, schoolWebsite, themePrimary, themeSecondary, graduationYear, height, weight, gpa, email, phone, recruitingBio, photoData
+        case id, name, team, number, position, season, school, schoolWebsite, themePrimary, themeSecondary, graduationYear, height, weight, gpa, email, phone, recruitingBio, photoData, teamSeasons
     }
 
     public init(from decoder: Decoder) throws {
@@ -328,6 +395,7 @@ public struct Profile: Codable, Equatable, Sendable {
         phone = try values.decodeIfPresent(String.self, forKey: .phone) ?? ""
         recruitingBio = try values.decodeIfPresent(String.self, forKey: .recruitingBio) ?? ""
         photoData = try values.decodeIfPresent(Data.self, forKey: .photoData)
+        teamSeasons = try values.decodeIfPresent([TeamSeason].self, forKey: .teamSeasons) ?? []
     }
 }
 
