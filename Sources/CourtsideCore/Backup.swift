@@ -1,11 +1,33 @@
 import CryptoKit
 import Foundation
 
-public struct Play: Codable, Equatable, Sendable {
+public enum GameDay {
+    public static func formatter(in timeZone: TimeZone = .autoupdatingCurrent) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }
+}
+
+public struct Play: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var stat: String
     public var period: Int
     public var time: Double
+
+    public var points: Int { Self.points(for: stat) }
+
+    public static func points(for stat: String) -> Int {
+        switch stat {
+        case "two": 2
+        case "three": 3
+        case "free": 1
+        default: 0
+        }
+    }
 
     public init(id: String, stat: String, period: Int, time: Double) {
         self.id = id
@@ -53,6 +75,25 @@ public struct PlayingTime: Codable, Equatable, Sendable {
 public struct Game: Codable, Equatable, Identifiable, Sendable {
     public static let stats = ["two", "three", "free", "missTwo", "missThree", "missFree",
                                "reb", "ast", "stl", "blk", "tov", "foul"]
+    public static let liveStats = [
+        "two", "missTwo", "three", "missThree", "free", "missFree",
+        "oreb", "dreb", "ast", "stl", "blk", "tov", "foul"
+    ]
+
+    public var statCounts: [String: Int] {
+        mode == "live" ? Dictionary(grouping: events, by: \.stat).mapValues(\.count) : counts
+    }
+
+    public var rebounds: Int {
+        let counts = statCounts
+        return counts["reb", default: 0] + counts["oreb", default: 0] + counts["dreb", default: 0]
+    }
+
+    public static func teamScore(_ score: Int, adjustingForShotPointChange change: Int) -> Int {
+        let (adjusted, overflow) = score.addingReportingOverflow(change)
+        return overflow ? (change > 0 ? Int.max : 0) : max(0, adjusted)
+    }
+
     public var id: UUID
     /// Optional in version-1 backups; new locally created games belong to the active player.
     public var playerID: UUID?
@@ -377,17 +418,14 @@ public struct Backup: Codable, Equatable, Sendable {
         guard gameIDs.count == games.count, Set(clips.map(\.id)).count == clips.count else {
             throw BackupError.invalid("Duplicate record IDs.")
         }
-        let date = DateFormatter()
-        date.calendar = Calendar(identifier: .gregorian)
-        date.locale = Locale(identifier: "en_US_POSIX")
-        date.timeZone = TimeZone(secondsFromGMT: 0)
-        date.dateFormat = "yyyy-MM-dd"
+        let date = GameDay.formatter(in: .gmt)
+        let eventStats = Set(Game.stats + Game.liveStats)
         for game in games {
             guard let day = date.date(from: game.date), date.string(from: day) == game.date,
                   ["live", "final"].contains(game.status), ["live", "box"].contains(game.mode),
                   game.rev >= 0, game.period >= 1, game.us >= 0, game.them >= 0,
                   Set(game.counts.keys) == Set(Game.stats), game.counts.values.allSatisfy({ $0 >= 0 }),
-                  game.events.allSatisfy({ Game.stats.contains($0.stat) && $0.period >= 1 && $0.time.isFinite }),
+                  game.events.allSatisfy({ eventStats.contains($0.stat) && $0.period >= 1 && $0.time.isFinite }),
                   Set(game.events.map(\.id)).count == game.events.count,
                   game.playingTime?.isValid(for: game.status) != false else {
                 throw BackupError.invalid("A game has invalid fields.")

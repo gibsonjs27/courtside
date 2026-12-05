@@ -344,3 +344,47 @@ private func sampleGame() -> Game { Game(date: "2026-01-12", opponent: "Syntheti
     let backup = try remaining.package(media: [keptClip.storageName: media])
     #expect(try Backup.read(backup).0 == remaining)
 }
+
+@Test func editedLiveEventsRoundTripWithLegacyAndSplitRebounds() throws {
+    var game = sampleGame()
+    game.mode = "live"
+    game.events = [
+        Play(id: "legacy-rebound", stat: "reb", period: 1, time: 1),
+        Play(id: "offensive-rebound", stat: "oreb", period: 2, time: 2),
+        Play(id: "shot", stat: "missTwo", period: 2, time: 3)
+    ]
+    let originalPoints = game.events.reduce(0) { $0 + $1.points }
+
+    game.events[2].stat = "three"
+    game.events[2].period = 3
+    game.events.append(Play(id: "missed-rebound", stat: "dreb", period: 3, time: 4))
+    let editedPoints = game.events.reduce(0) { $0 + $1.points }
+    game.us = Game.teamScore(game.us, adjustingForShotPointChange: editedPoints - originalPoints)
+
+    let backup = Backup(games: [game])
+    let (decoded, _) = try Backup.read(backup.package(media: [:]))
+    let restored = try #require(decoded.games.first)
+    #expect(restored == game)
+    #expect(restored.us == 55)
+    #expect(restored.rebounds == 3)
+    #expect(restored.statCounts["three"] == 1)
+    #expect(restored.statCounts["missTwo"] == nil)
+    #expect(Game.teamScore(1, adjustingForShotPointChange: -3) == 0)
+
+    var boxGame = sampleGame()
+    boxGame.counts["reb"] = 4
+    #expect(boxGame.rebounds == 4)
+}
+
+@Test func gameDayKeepsTheSelectedLocalDateAcrossUTCMidnight() throws {
+    let chicago = try #require(TimeZone(identifier: "America/Chicago"))
+    let formatter = GameDay.formatter(in: chicago)
+    let saved = try #require(formatter.date(from: "2026-12-05"))
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = chicago
+    let evening = try #require(calendar.date(bySettingHour: 20, minute: 0, second: 0, of: saved))
+
+    #expect(formatter.string(from: evening) == "2026-12-05")
+    #expect(GameDay.formatter(in: .gmt).string(from: evening) == "2026-12-06")
+    #expect(calendar.component(.day, from: saved) == 5)
+}

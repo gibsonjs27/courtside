@@ -564,11 +564,9 @@ struct LibraryView: View {
         }
         .sheet(item: $gameToEdit) { game in
             GameEditor(game: game) { updated in
-                perform {
-                    try Library.update(updated, into: container, replacing: game)
-                    reload()
-                    message = "Game saved."
-                }
+                try Library.update(updated, into: container, replacing: game)
+                reload()
+                message = "Game saved."
             }
         }
         .sheet(item: $clipToEdit) { clip in
@@ -734,11 +732,7 @@ struct LibraryView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         guard let home = Int(us), let away = Int(them), home >= 0, away >= 0 else { return }
-                        let date = DateFormatter()
-                        date.calendar = Calendar(identifier: .gregorian)
-                        date.locale = Locale(identifier: "en_US_POSIX")
-                        date.dateFormat = "yyyy-MM-dd"
-                        var game = Game(date: date.string(from: Date()),
+                        var game = Game(date: GameDay.formatter().string(from: .now),
                                         opponent: opponent.trimmingCharacters(in: .whitespacesAndNewlines),
                                         us: home, them: away)
                         game.venue = newGameVenue.nilIfBlank
@@ -886,13 +880,7 @@ struct LibraryView: View {
     }
 
     private func startLiveGame(opponent: String, venue: String?) {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd"
-
-        var game = Game(date: formatter.string(from: .now), opponent: opponent, us: 0, them: 0)
+        var game = Game(date: GameDay.formatter().string(from: .now), opponent: opponent, us: 0, them: 0)
         game.venue = venue
         game.status = "live"
         game.mode = "live"
@@ -1134,10 +1122,14 @@ private struct LiveGameTracker: View {
                     }
                 }
             } else {
-                Button("Check In") {
+                Button {
                     var updated = game
                     updated.checkIn()
                     save(updated)
+                } label: {
+                    Text("Check In")
+                        .font(.headline)
+                        .frame(minWidth: 88, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
             }
@@ -1153,21 +1145,29 @@ private struct LiveGameTracker: View {
     }
 
     private var checkOutButton: some View {
-        Button("Check Out") {
+        Button {
             var updated = game
             updated.checkOut()
             save(updated)
+        } label: {
+            Text("Check Out")
+                .font(.headline)
+                .frame(minWidth: 88, minHeight: 44)
         }
         .buttonStyle(.borderedProminent)
     }
 
     private func pauseButton(running: Bool) -> some View {
-        Button(running ? "Pause" : "Resume") {
+        Button {
             var updated = game
             if running { updated.pausePlayingTime() } else { updated.resumePlayingTime() }
             save(updated)
+        } label: {
+            Text(running ? "Pause" : "Resume")
+                .font(.headline)
+                .frame(minWidth: 88, minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.borderedProminent)
     }
 
     private var scoreboard: some View {
@@ -1175,16 +1175,10 @@ private struct LiveGameTracker: View {
             Text(periodTitle)
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.tint)
-            HStack(spacing: 28) {
-                ScoreColumn(title: "US", score: game.us)
-                Divider().frame(height: 56)
-                ScoreColumn(title: "THEM", score: game.them)
+            HStack(alignment: .top, spacing: 12) {
+                ScoreColumn(title: "US", score: game.us) { updateScore(us: $0) }
+                ScoreColumn(title: "THEM", score: game.them) { updateScore(them: $0) }
             }
-            HStack(spacing: 12) {
-                Stepper("Our score", value: Binding(get: { game.us }, set: { updateScore(us: $0) }), in: 0...250)
-                Stepper("Their score", value: Binding(get: { game.them }, set: { updateScore(them: $0) }), in: 0...250)
-            }
-            .font(.subheadline)
         }
         .padding()
         .background(palette.surface, in: RoundedRectangle(cornerRadius: 20))
@@ -1212,7 +1206,7 @@ private struct LiveGameTracker: View {
             Text("Record a Stat")
                 .font(.headline)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                ForEach(Game.stats, id: \.self) { stat in
+                ForEach(Game.liveStats, id: \.self) { stat in
                     Button {
                         record(stat)
                     } label: {
@@ -1251,14 +1245,14 @@ private struct LiveGameTracker: View {
     private func record(_ stat: String) {
         var updated = game
         updated.events.append(Play(id: UUID().uuidString, stat: stat, period: updated.period, time: Date().timeIntervalSince1970))
-        updated.us += points(for: stat)
+        updated.us = Game.teamScore(updated.us, adjustingForShotPointChange: Play.points(for: stat))
         save(updated)
     }
 
     private func undo() {
         var updated = game
         guard let last = updated.events.popLast() else { return }
-        updated.us = max(0, updated.us - points(for: last.stat))
+        updated.us = Game.teamScore(updated.us, adjustingForShotPointChange: -last.points)
         updated.corrections.append(GameCorrection(kind: "undo", summary: "Removed \(statLabel(last.stat)) from \(title(for: last.period))."))
         save(updated)
     }
@@ -1307,29 +1301,8 @@ private struct LiveGameTracker: View {
         game.events.filter { $0.stat == stat }.count
     }
 
-    private func points(for stat: String) -> Int {
-        switch stat {
-        case "two": 2
-        case "three": 3
-        case "free": 1
-        default: 0
-        }
-    }
-
     private func title(for period: Int) -> String {
         playingTimePeriodLabel(period)
-    }
-
-    private func statLabel(_ stat: String) -> String {
-        switch stat {
-        case "two": return "2 PT Made"
-        case "three": return "3 PT Made"
-        case "free": return "FT Made"
-        case "missTwo": return "2 PT Miss"
-        case "missThree": return "3 PT Miss"
-        case "missFree": return "FT Miss"
-        default: return stat.uppercased()
-        }
     }
 
     private func tint(for stat: String) -> Color {
@@ -1339,6 +1312,26 @@ private struct LiveGameTracker: View {
         case "tov", "foul": .red
         default: palette.primary
         }
+    }
+}
+
+private func statLabel(_ stat: String) -> String {
+    switch stat {
+    case "two": "2 PT Made"
+    case "three": "3 PT Made"
+    case "free": "FT Made"
+    case "missTwo": "2 PT Missed"
+    case "missThree": "3 PT Missed"
+    case "missFree": "FT Missed"
+    case "reb": "Rebound"
+    case "oreb": "Offensive Rebound"
+    case "dreb": "Defensive Rebound"
+    case "ast": "Assist"
+    case "stl": "Steal"
+    case "blk": "Block"
+    case "tov": "Turnover"
+    case "foul": "Foul"
+    default: stat.uppercased()
     }
 }
 
@@ -1406,14 +1399,38 @@ private struct PlayingTimeFields: View {
 private struct ScoreColumn: View {
     let title: String
     let score: Int
+    let onChange: (Int) -> Void
 
     var body: some View {
         VStack(spacing: 4) {
             Text(title).font(.caption.weight(.bold)).foregroundStyle(.secondary)
             Text(score, format: .number)
                 .font(.system(size: 42, weight: .bold, design: .rounded).monospacedDigit())
+            scoreButtons([1, 2, 3])
+            scoreButtons([-1, -2, -3])
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private func scoreButtons(_ changes: [Int]) -> some View {
+        HStack(spacing: 3) {
+            ForEach(changes, id: \.self) { change in
+                let (newScore, overflow) = score.addingReportingOverflow(change)
+                Button {
+                    onChange(newScore)
+                } label: {
+                    Text(change > 0 ? "+\(change)" : "−\(-change)")
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderless)
+                .background(.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                .disabled(overflow || newScore < 0)
+                .accessibilityLabel("\(change > 0 ? "Add" : "Subtract") \(abs(change)) to \(title == "US" ? "our score" : "their score")")
+            }
+        }
     }
 }
 
@@ -1447,7 +1464,7 @@ private struct CorrectionHistoryRow: View {
 
 private struct GameEditor: View {
     let game: Game
-    let onSave: (Game) -> Void
+    let onSave: (Game) throws -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var date: Date
@@ -1458,12 +1475,15 @@ private struct GameEditor: View {
     @State private var grade: String
     @State private var venue: String
     @State private var counts: [String: Int]
+    @State private var events: [Play]
+    @State private var scoreReferencePoints: Int
+    @State private var saveError: String?
     @State private var playingTimeEdits = PlayingTimeEdits()
 
-    init(game: Game, onSave: @escaping (Game) -> Void) {
+    init(game: Game, onSave: @escaping (Game) throws -> Void) {
         self.game = game
         self.onSave = onSave
-        _date = State(initialValue: Self.dayFormatter.date(from: game.date) ?? .now)
+        _date = State(initialValue: GameDay.formatter().date(from: game.date) ?? .now)
         _opponent = State(initialValue: game.opponent)
         _us = State(initialValue: String(game.us))
         _them = State(initialValue: String(game.them))
@@ -1471,6 +1491,8 @@ private struct GameEditor: View {
         _grade = State(initialValue: game.grade ?? "")
         _venue = State(initialValue: game.venue ?? "")
         _counts = State(initialValue: game.counts)
+        _events = State(initialValue: game.events)
+        _scoreReferencePoints = State(initialValue: game.events.reduce(0) { $0 + $1.points })
     }
 
     var body: some View {
@@ -1479,16 +1501,28 @@ private struct GameEditor: View {
                 GameDetailsEditor(
                     date: $date,
                     opponent: $opponent,
-                    us: $us,
+                    us: ourScore,
                     them: $them,
                     notes: $notes,
                     grade: $grade,
                     venue: $venue
                 )
-                BoxScoreEditor(mode: game.mode, events: game.events, counts: $counts)
+                if game.mode == "live" {
+                    LiveEventsEditor(events: $events, gamePeriod: game.period)
+                } else {
+                    BoxScoreEditor(counts: $counts)
+                }
                 if game.status == "final" { PlayingTimeFields(game: game, edits: $playingTimeEdits) }
             }
             .navigationTitle("Edit Game")
+            .alert("Couldn’t Save Game", isPresented: Binding(
+                get: { saveError != nil },
+                set: { if !$0 { saveError = nil } }
+            )) {
+                Button("OK", role: .cancel) { saveError = nil }
+            } message: {
+                Text(saveError ?? "")
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -1500,16 +1534,29 @@ private struct GameEditor: View {
         }
     }
 
+    private var shotPoints: Int { events.reduce(0) { $0 + $1.points } }
+
+    private var ourScore: Binding<String> {
+        Binding {
+            guard game.mode == "live", let score = Int(us), score >= 0 else { return us }
+            let change = shotPoints - scoreReferencePoints
+            return change == 0 ? us : String(Game.teamScore(score, adjustingForShotPointChange: change))
+        } set: { value in
+            us = value
+            scoreReferencePoints = shotPoints
+        }
+    }
+
     private var hasValidScores: Bool {
         !opponent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        (Int(us) ?? -1) >= 0 && (Int(them) ?? -1) >= 0
+        (Int(ourScore.wrappedValue) ?? -1) >= 0 && (Int(them) ?? -1) >= 0
     }
 
     private func save() {
-        guard let home = Int(us), let away = Int(them), home >= 0, away >= 0 else { return }
+        guard let home = Int(ourScore.wrappedValue), let away = Int(them), home >= 0, away >= 0 else { return }
         var updated = game
         updated.rev += 1
-        updated.date = Self.dayFormatter.string(from: date)
+        updated.date = GameDay.formatter().string(from: date)
         updated.opponent = opponent.trimmingCharacters(in: .whitespacesAndNewlines)
         updated.us = home
         updated.them = away
@@ -1517,12 +1564,17 @@ private struct GameEditor: View {
         updated.grade = grade.nilIfBlank
         updated.venue = venue.nilIfBlank
         if updated.mode == "box" { updated.counts = counts }
+        if updated.mode == "live" { updated.events = events }
         playingTimeEdits.apply(to: &updated)
         if let summary = correctionSummary(from: game, to: updated) {
             updated.corrections.append(GameCorrection(kind: "manualEdit", summary: summary))
         }
-        onSave(updated)
-        dismiss()
+        do {
+            try onSave(updated)
+            dismiss()
+        } catch {
+            saveError = error.localizedDescription
+        }
     }
 
     private func correctionSummary(from original: Game, to updated: Game) -> String? {
@@ -1536,18 +1588,11 @@ private struct GameEditor: View {
         if original.grade != updated.grade { changes.append("grade") }
         if original.venue != updated.venue { changes.append("venue") }
         if original.mode == "box" && original.counts != updated.counts { changes.append("manual box score") }
+        if original.events != updated.events { changes.append("live-game events") }
         guard !changes.isEmpty else { return nil }
         return "Updated \(changes.joined(separator: ", "))."
     }
 
-    private static let dayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
-    }()
 }
 
 private struct ProfileEditor: View {
@@ -3512,9 +3557,7 @@ private struct AnalyticsGameValues {
     let freeThrowAttempts: Int
 
     init(game: Game) {
-        counts = game.mode == "live"
-            ? Dictionary(grouping: game.events, by: \.stat).mapValues(\.count)
-            : game.counts
+        counts = game.statCounts
         let twos = counts["two", default: 0]
         let threes = counts["three", default: 0]
         let frees = counts["free", default: 0]
@@ -3522,7 +3565,7 @@ private struct AnalyticsGameValues {
         let missedThrees = counts["missThree", default: 0]
         let missedFrees = counts["missFree", default: 0]
         points = twos * 2 + threes * 3 + frees
-        rebounds = counts["reb", default: 0]
+        rebounds = game.rebounds
         assists = counts["ast", default: 0]
         steals = counts["stl", default: 0]
         blocks = counts["blk", default: 0]
@@ -3608,26 +3651,140 @@ private struct GameDetailsEditor: View {
 }
 
 private struct BoxScoreEditor: View {
-    let mode: String
-    let events: [Play]
     @Binding var counts: [String: Int]
 
     var body: some View {
         Section("Stats") {
-            if mode == "live" {
-                Text("Imported live-game events are preserved and read-only.")
-                    .font(.footnote)
+            ForEach(Game.stats, id: \.self) { stat in
+                Stepper(stat, value: Binding(
+                    get: { counts[stat, default: 0] },
+                    set: { counts[stat] = $0 }
+                ), in: 0...999)
+            }
+        }
+    }
+}
+
+private struct LiveEventsEditor: View {
+    @Binding var events: [Play]
+    let gamePeriod: Int
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                LiveEventForm(
+                    event: Play(id: UUID().uuidString, stat: "", period: gamePeriod,
+                                time: Date().timeIntervalSince1970),
+                    onSave: { events.append($0) }
+                )
+            } label: {
+                Label("Add Missed Event", systemImage: "plus.circle")
+            }
+
+            if events.isEmpty {
+                Text("No recorded events")
                     .foregroundStyle(.secondary)
-                ForEach(Game.stats, id: \.self) { stat in
-                    LabeledContent(stat, value: String(events.filter { $0.stat == stat }.count))
+            }
+            ForEach(events) { event in
+                NavigationLink {
+                    LiveEventForm(event: event) { updated in
+                        guard let index = events.firstIndex(where: { $0.id == updated.id }) else { return }
+                        events[index] = updated
+                    } onDelete: {
+                        events.removeAll { $0.id == event.id }
+                    }
+                } label: {
+                    LabeledContent(statLabel(event.stat), value: playingTimePeriodLabel(event.period))
                 }
-            } else {
-                ForEach(Game.stats, id: \.self) { stat in
-                    Stepper(stat, value: Binding(
-                        get: { counts[stat, default: 0] },
-                        set: { counts[stat] = $0 }
-                    ), in: 0...999)
+            }
+        } header: {
+            Text("Game Events")
+        } footer: {
+            Text("Tap an event to change its stat or period, or to remove it. Editing made shots adjusts our score. Tap Save to apply your changes to the game.")
+        }
+    }
+}
+
+private struct LiveEventForm: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var event: Play
+    @State private var confirmingDelete = false
+    let onSave: (Play) -> Void
+    let onDelete: (() -> Void)?
+
+    private let shotStats = ["two", "missTwo", "three", "missThree", "free", "missFree"]
+    private let reboundStats = ["oreb", "dreb", "reb"]
+
+    init(event: Play, onSave: @escaping (Play) -> Void, onDelete: (() -> Void)? = nil) {
+        _event = State(initialValue: event)
+        self.onSave = onSave
+        self.onDelete = onDelete
+    }
+
+    var body: some View {
+        Form {
+            Section("Period") {
+                Picker("Period", selection: $event.period) {
+                    ForEach(1...5, id: \.self) { period in
+                        Text(playingTimePeriodLabel(period)).tag(period)
+                    }
+                    if event.period > 5 {
+                        Text(playingTimePeriodLabel(event.period)).tag(event.period)
+                    }
                 }
+                .pickerStyle(.segmented)
+            }
+            statSection("Shots", stats: shotStats)
+            statSection("Rebounds", stats: reboundStats)
+            statSection("Other Stats", stats: Game.liveStats.filter {
+                !shotStats.contains($0) && !reboundStats.contains($0)
+            })
+
+            if onDelete != nil {
+                Section {
+                    Button("Remove Event", role: .destructive) { confirmingDelete = true }
+                }
+            }
+        }
+        .navigationTitle(onDelete == nil ? "Add Missed Event" : "Edit Event")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(onDelete == nil ? "Add" : "Done") {
+                    onSave(event)
+                    dismiss()
+                }
+                .disabled(event.stat.isEmpty)
+            }
+        }
+        .alert("Remove this event?", isPresented: $confirmingDelete) {
+            Button("Cancel", role: .cancel) {}
+            Button("Remove", role: .destructive) {
+                onDelete?()
+                dismiss()
+            }
+        }
+    }
+
+    private func statSection(_ title: String, stats: [String]) -> some View {
+        Section(title) {
+            ForEach(stats, id: \.self) { stat in
+                Button {
+                    event.stat = stat
+                } label: {
+                    HStack {
+                        Text(statLabel(stat))
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        if event.stat == stat {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(.tint)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .accessibilityAddTraits(event.stat == stat ? .isSelected : [])
             }
         }
     }
