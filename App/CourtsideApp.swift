@@ -320,13 +320,12 @@ private struct LaunchExperience: View {
             CourtBackdrop()
                 .opacity(0.72)
             VStack(spacing: 16) {
-                Image(systemName: "basketball.fill")
-                    .font(.system(size: 66, weight: .bold))
-                    .foregroundStyle(.white)
+                Image("CourtsideAppIcon1024")
+                    .resizable()
+                    .scaledToFit()
                     .frame(width: 122, height: 122)
-                    .background(Circle().fill(.blue.gradient))
-                    .overlay { Circle().stroke(.white.opacity(0.45), lineWidth: 2) }
-                    .shadow(color: .blue.opacity(0.7), radius: 28)
+                    .clipShape(.rect(cornerRadius: 26))
+                    .accessibilityHidden(true)
                 Text("AND 1 STATS TRACKER")
                     .font(.system(.title, design: .rounded).weight(.heavy))
                     .tracking(4)
