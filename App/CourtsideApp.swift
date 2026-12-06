@@ -310,6 +310,8 @@ private struct CourtsideRootView: View {
 }
 
 private struct LaunchExperience: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ZStack {
             LinearGradient(
@@ -320,12 +322,19 @@ private struct LaunchExperience: View {
             CourtBackdrop()
                 .opacity(0.72)
             VStack(spacing: 16) {
-                Image("CourtsideAppIcon1024")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 122, height: 122)
-                    .clipShape(.rect(cornerRadius: 26))
-                    .accessibilityHidden(true)
+                Group {
+                    if reduceMotion {
+                        Image("CourtsideAppIcon1024")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 122, height: 122)
+                            .clipShape(.rect(cornerRadius: 26))
+                    } else {
+                        StartupBasketball()
+                            .frame(width: 240, height: 180)
+                    }
+                }
+                .accessibilityHidden(true)
                 Text("AND 1 STATS TRACKER")
                     .font(.system(.title, design: .rounded).weight(.heavy))
                     .tracking(4)
@@ -338,6 +347,177 @@ private struct LaunchExperience: View {
         .ignoresSafeArea()
         .accessibilityElement(children: .combine)
         .accessibilityLabel("And 1 Stats Tracker loading")
+    }
+}
+
+private struct StartupBasketball: View {
+    @State private var startedAt = Date.now
+    private let rim = CGRect(x: 77, y: 88, width: 86, height: 18)
+    private let rimOrange = Color(red: 1, green: 0.38, blue: 0.12)
+    private let ink = Color(red: 0.025, green: 0.05, blue: 0.12)
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            let elapsed = max(0, timeline.date.timeIntervalSince(startedAt))
+            Canvas { context, _ in
+                drawBackboard(in: context)
+                let mesh = net(at: elapsed)
+                context.stroke(mesh, with: .color(ink.opacity(0.9)),
+                               style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round))
+                context.stroke(mesh, with: .color(.white.opacity(0.82)),
+                               style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round))
+                drawRim(in: context, front: false)
+                drawImpact(in: context, at: elapsed)
+                drawBall(in: context, at: elapsed)
+                drawRim(in: context, front: true)
+                if elapsed > 1.49 {
+                    context.stroke(mesh, with: .color(.white.opacity(0.45)),
+                                   style: StrokeStyle(lineWidth: 1.1, lineCap: .round, lineJoin: .round))
+                }
+            }
+        }
+    }
+
+    private func drawBackboard(in context: GraphicsContext) {
+        let bounds = CGRect(x: 50, y: 40, width: 140, height: 58)
+        let board = Path(roundedRect: bounds, cornerRadius: 8)
+        context.fill(board, with: .linearGradient(
+            Gradient(colors: [Color(red: 0.33, green: 0.55, blue: 0.76),
+                              Color(red: 0.1, green: 0.21, blue: 0.40)]),
+            startPoint: CGPoint(x: 58, y: 40), endPoint: CGPoint(x: 177, y: 100)
+        ))
+        context.stroke(board, with: .color(ink), lineWidth: 6)
+        context.stroke(board, with: .color(Color(red: 0.61, green: 0.78, blue: 0.91)), lineWidth: 2)
+        let target = Path(roundedRect: CGRect(x: 94, y: 58, width: 52, height: 34), cornerRadius: 2)
+        context.stroke(target, with: .color(ink), lineWidth: 4)
+        context.stroke(target, with: .color(.white.opacity(0.85)), lineWidth: 1.7)
+        let mount = Path(roundedRect: CGRect(x: 111, y: 88, width: 18, height: 13), cornerRadius: 3)
+        context.fill(mount, with: .color(ink))
+        context.stroke(mount, with: .color(rimOrange), lineWidth: 2)
+    }
+
+    private func drawRim(in context: GraphicsContext, front: Bool) {
+        let arc = rimArc(front: front)
+        context.stroke(arc, with: .color(ink), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+        context.stroke(arc, with: .color(front ? rimOrange : rimOrange.opacity(0.72)),
+                       style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+        if front {
+            let highlight = arc.offsetBy(dx: 0, dy: -1)
+            context.stroke(highlight, with: .color(.yellow.opacity(0.72)),
+                           style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+        }
+    }
+
+    private func drawImpact(in context: GraphicsContext, at time: Double) {
+        let hit = time < 0.84 ? 0.52 : 1.08
+        let age = time - hit
+        guard age >= 0, age < 0.15 else { return }
+        let direction: CGFloat = hit < 1 ? -1 : 1
+        let side: CGFloat = direction < 0 ? rim.minX : rim.maxX
+        let spread = age * 24
+        let marks = Path { path in
+            for (dx, dy) in [(8.0, -9.0), (10.0, 0.0), (7.0, 9.0)] {
+                path.move(to: CGPoint(x: side + direction * (5 + spread), y: rim.midY + dy * 0.5))
+                path.addLine(to: CGPoint(x: side + direction * (5 + dx + spread), y: rim.midY + dy))
+            }
+        }
+        context.stroke(marks, with: .color(.yellow.opacity(1 - age / 0.15)),
+                       style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+    }
+
+    private func rimArc(front: Bool) -> Path {
+        let sign: CGFloat = front ? 1 : -1
+        return Path { path in
+            path.move(to: CGPoint(x: rim.minX, y: rim.midY))
+            path.addCurve(to: CGPoint(x: rim.maxX, y: rim.midY),
+                          control1: CGPoint(x: rim.minX, y: rim.midY + sign * 12),
+                          control2: CGPoint(x: rim.maxX, y: rim.midY + sign * 12))
+        }
+    }
+
+    private func net(at time: Double) -> Path {
+        let swish = max(0, time - 1.38)
+        let swing = time > 1.38 ? sin(swish * 19) * exp(-swish * 5) * 8 : 0
+        let rows: [[CGPoint]] = (0...4).map { row in
+            let progress = CGFloat(row) / 4
+            let width = 78 - 38 * progress
+            return (0...6).map { column in
+                let fraction = CGFloat(column) / 6
+                let offset = row % 2 == 1 && (1...5).contains(column) ? width / 12 : 0
+                return CGPoint(x: 120 - width / 2 + fraction * width + offset + swing * progress,
+                               y: 101 + progress * 49 + sin(fraction * .pi) * 5)
+            }
+        }
+        return Path { path in
+            for row in 0..<4 {
+                for column in 0...6 {
+                    path.move(to: rows[row][column])
+                    path.addLine(to: rows[row + 1][column])
+                    let neighbor = row % 2 == 0 ? column - 1 : column + 1
+                    if (0...6).contains(neighbor) {
+                        path.move(to: rows[row][column])
+                        path.addLine(to: rows[row + 1][neighbor])
+                    }
+                }
+            }
+            path.addLines(rows[4])
+        }
+    }
+
+    private func drawBall(in context: GraphicsContext, at time: Double) {
+        guard time < 1.92 else { return }
+        let center = ballCenter(at: time)
+        let radius: CGFloat = 15
+        let shape = Path(ellipseIn: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2))
+        var ball = context
+        ball.opacity = min(1, (1.92 - time) / 0.2)
+        ball.translateBy(x: center.x, y: center.y)
+        ball.rotate(by: .degrees(time * 175))
+        ball.fill(shape, with: .radialGradient(
+            Gradient(colors: [Color(red: 1, green: 0.67, blue: 0.26), .orange,
+                              Color(red: 0.65, green: 0.19, blue: 0.04)]),
+            center: CGPoint(x: -5, y: -7), startRadius: 0, endRadius: 24
+        ))
+        ball.stroke(shape, with: .color(ink), lineWidth: 2.4)
+        ball.clip(to: shape)
+        let grain = Path { path in
+            for row in 0..<7 {
+                for column in 0..<7 {
+                    let x = -12.5 + CGFloat(column) * 4
+                    let y = -12.5 + CGFloat(row) * 4 + (column % 2 == 0 ? 0 : 1)
+                    path.addEllipse(in: CGRect(x: x, y: y, width: 0.8, height: 0.8))
+                }
+            }
+        }
+        ball.fill(grain, with: .color(ink.opacity(0.23)))
+        let seams = Path { path in
+            path.move(to: CGPoint(x: -15, y: 0))
+            path.addLine(to: CGPoint(x: 15, y: 0))
+            path.move(to: CGPoint(x: 0, y: -15))
+            path.addLine(to: CGPoint(x: 0, y: 15))
+            path.move(to: CGPoint(x: -10, y: -12))
+            path.addQuadCurve(to: CGPoint(x: -10, y: 12), control: CGPoint(x: 2, y: 0))
+            path.move(to: CGPoint(x: 10, y: -12))
+            path.addQuadCurve(to: CGPoint(x: 10, y: 12), control: CGPoint(x: -2, y: 0))
+        }
+        ball.stroke(seams, with: .color(.black.opacity(0.72)), lineWidth: 1.1)
+    }
+
+    private func ballCenter(at time: Double) -> CGPoint {
+        switch time {
+        case ..<0.52:
+            let t = time / 0.52
+            return CGPoint(x: 43 + 36 * t, y: 15 + 67 * t * t)
+        case ..<1.08:
+            let t = (time - 0.52) / 0.56
+            return CGPoint(x: 79 + 81 * t, y: 82 - 176 * t * (1 - t))
+        case ..<1.45:
+            let t = (time - 1.08) / 0.37
+            return CGPoint(x: 160 - 40 * t, y: 82 - 84 * t * (1 - t))
+        default:
+            let t = (time - 1.45) / 0.47
+            return CGPoint(x: 120, y: 82 + 110 * t * t)
+        }
     }
 }
 
