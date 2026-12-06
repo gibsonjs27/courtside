@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-    <key>CFBundleDisplayName</key><string>Courtside</string>
+    <key>CFBundleDisplayName</key><string>And 1 Stats Tracker</string>
     <key>CFBundleIcons</key>
     <dict>
         <key>CFBundlePrimaryIcon</key>
@@ -19,14 +19,14 @@
     <key>UILaunchScreen</key><dict/>
     <key>UTExportedTypeDeclarations</key><array><dict>
         <key>UTTypeIdentifier</key><string>com.courtside.backup</string>
-        <key>UTTypeDescription</key><string>Courtside Backup</string>
+        <key>UTTypeDescription</key><string>And 1 Stats Tracker Backup</string>
         <key>UTTypeConformsTo</key><array><string>com.apple.package</string></array>
         <key>UTTypeTagSpecification</key><dict>
             <key>public.filename-extension</key><array><string>courtside</string></array>
         </dict>
     </dict></array>
     <key>CFBundleDocumentTypes</key><array><dict>
-        <key>CFBundleTypeName</key><string>Courtside Backup</string>
+        <key>CFBundleTypeName</key><string>And 1 Stats Tracker Backup</string>
         <key>CFBundleTypeRole</key><string>Viewer</string>
         <key>LSHandlerRank</key><string>Owner</string>
         <key>LSItemContentTypes</key><array><string>com.courtside.backup</string></array>

@@ -221,7 +221,7 @@ private struct ICloudSyncStatusView: View {
     private var detail: String {
         switch readiness {
         case .ready:
-            "Private game metadata will sync through CloudKit, and videos can copy to your personal Courtside folder in iCloud Drive."
+            "Private game metadata will sync through CloudKit, and videos can copy to your personal And 1 Stats Tracker folder in iCloud Drive."
         case .checking:
             "Checking this device’s signed-in Apple Account and iCloud Drive access."
         case .localOnly:
@@ -229,13 +229,13 @@ private struct ICloudSyncStatusView: View {
         case .noAccount:
             "Sign in to the same Apple Account on both devices, then check again."
         case .restricted:
-            "An account restriction is preventing Courtside from accessing iCloud."
+            "An account restriction is preventing And 1 Stats Tracker from accessing iCloud."
         case .temporarilyUnavailable:
             "Keep your local records. iCloud will be checked again after it becomes available."
         case .driveUnavailable:
-            "CloudKit is available, but this device cannot currently access the Courtside iCloud Drive folder."
+            "CloudKit is available, but this device cannot currently access the And 1 Stats Tracker iCloud Drive folder."
         case .error:
-            "Courtside could not verify the iCloud container. Confirm that this is the signed Cloud build."
+            "And 1 Stats Tracker could not verify the iCloud container. Confirm that this is the signed Cloud build."
         }
     }
 
@@ -284,7 +284,7 @@ private struct CourtsideRootView: View {
                     .transition(.opacity)
             case .failed(let message):
                 ContentUnavailableView(
-                    "Couldn’t Open Courtside",
+                    "Couldn’t Open And 1 Stats Tracker",
                     systemImage: "externaldrive.badge.exclamationmark",
                     description: Text(message)
                 )
@@ -327,7 +327,7 @@ private struct LaunchExperience: View {
                     .background(Circle().fill(.blue.gradient))
                     .overlay { Circle().stroke(.white.opacity(0.45), lineWidth: 2) }
                     .shadow(color: .blue.opacity(0.7), radius: 28)
-                Text("COURTSIDE")
+                Text("AND 1 STATS TRACKER")
                     .font(.system(.title, design: .rounded).weight(.heavy))
                     .tracking(4)
                 Text("Build the story. Own the moment.")
@@ -338,7 +338,7 @@ private struct LaunchExperience: View {
         }
         .ignoresSafeArea()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Courtside loading")
+        .accessibilityLabel("And 1 Stats Tracker loading")
     }
 }
 
@@ -528,14 +528,14 @@ struct LibraryView: View {
                     CourtsideHelpView(page: .about)
                 }
             }
-            .navigationTitle("Courtside")
+            .navigationTitle("And 1 Stats Tracker")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Menu("Library", systemImage: "ellipsis.circle") {
                         Button("Player Profile", systemImage: "person.crop.circle") { editingProfile = true }
                         Button("Settings", systemImage: "gearshape") { libraryDestination = .settings }
                         Button("How to Use", systemImage: "questionmark.circle") { libraryDestination = .help }
-                        Button("About Courtside", systemImage: "info.circle") { libraryDestination = .about }
+                        Button("About And 1 Stats Tracker", systemImage: "info.circle") { libraryDestination = .about }
                     }
                     .disabled(busy)
                     Menu("Add Game", systemImage: "plus") {
@@ -629,7 +629,7 @@ struct LibraryView: View {
             }
         }
         .fileExporter(isPresented: $exporting, document: document, contentTypes: [.courtside],
-                      defaultFilename: replacementAfterExport == nil ? "Courtside Backup" : "Courtside Before Replacement",
+                      defaultFilename: replacementAfterExport == nil ? "And 1 Stats Tracker Backup" : "And 1 Stats Tracker Before Replacement",
                       onCompletion: finishExport,
                       onCancellation: {
                           document = nil
@@ -647,7 +647,7 @@ struct LibraryView: View {
         } message: { replacement in
             Text("Replace the current profile, games, and clips with the selected backup (\(replacement.backup.games.count) games and \(replacement.backup.clips.count) clips). Save a copy of the current library first. If iCloud sync is enabled, these changes can sync to your other devices.")
         }
-        .alert("Courtside", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+        .alert("And 1 Stats Tracker", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("OK") { message = nil }
         } message: { Text(message ?? "") }
     }
@@ -676,6 +676,10 @@ struct LibraryView: View {
 
     private var settings: some View {
         List {
+            Section("Support & Privacy") {
+                Link("Privacy Policy", destination: URL(string: "https://gibsonjs27.github.io/privacy.html")!)
+                Link("Contact Support", destination: URL(string: "https://gibsonjs27.github.io/privacy.html#support")!)
+            }
             Section("Player") {
                 Button("Player Profile", systemImage: "person.crop.circle") { editingProfile = true }
             }
@@ -702,7 +706,7 @@ struct LibraryView: View {
                 if cloud == nil {
                     Text("This build stores the library on this device.")
                 } else {
-                    Text("Game, player, and clip details sync automatically when iCloud is available. Video files use the Courtside folder in iCloud Drive.")
+                    Text("Game, player, and clip details sync automatically when iCloud is available. Video files use the And 1 Stats Tracker folder in iCloud Drive.")
                 }
             }
             Section {
@@ -2034,7 +2038,7 @@ private struct SchoolBrandingEditor: View {
                     }
                 }
             }
-            Text("Choose a primary and secondary color for this athlete's Courtside theme.")
+            Text("Choose a primary and secondary color for this athlete's And 1 Stats Tracker theme.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             SchoolColorPalette(title: "Primary", selection: $primary)
@@ -2629,9 +2633,9 @@ private struct DeleteGameButton: View {
             }
         } message: {
             if hasClips {
-                Text("The game against \(game.opponent), its stats, and its attached video entries will be removed from Courtside.")
+                Text("The game against \(game.opponent), its stats, and its attached video entries will be removed from And 1 Stats Tracker.")
             } else {
-                Text("The game against \(game.opponent) and its stats will be removed from Courtside.")
+                Text("The game against \(game.opponent) and its stats will be removed from And 1 Stats Tracker.")
             }
         }
         .alert("Couldn’t Delete Game", isPresented: Binding(
@@ -3180,20 +3184,20 @@ private struct CourtsideHelpView: View {
                 topic("Explore stats", "Open Stats under Player. Career includes all finalized games. Use Grade or Games to select one or more entries, then choose the stats to compare. Drag across a chart or use Inspect Game to read individual values. Set a game’s grade in its Edit screen.")
                 topic("Add and watch videos", "Open a game and add a video from Photos or Files. Browse or play clips from the game or the Videos shortcut under Player.")
                 topic("Back up and restore", "Use Settings to export a .courtside backup to Files. Import Backup adds records, skips identical copies, and reports conflicts. Replace Library from Backup restores the selected library after confirmation and saving a backup of the current one.")
-                topic("Use iCloud", "Check iCloud Sync Status in Settings. With iCloud available in a Cloud build, game, player, and clip details sync automatically. Copy Videos to iCloud Drive retries copying local clips to the Courtside folder in Files.")
+                topic("Use iCloud", "Check iCloud Sync Status in Settings. With iCloud available in a Cloud build, game, player, and clip details sync automatically. Copy Videos to iCloud Drive retries copying local clips to the And 1 Stats Tracker folder in Files.")
             case .about:
-                Section("Courtside") {
+                Section("And 1 Stats Tracker") {
                     Text("Track basketball games, review player performance, and keep game videos together.")
                     LabeledContent("Version", value: bundleValue("CFBundleShortVersionString"))
                     LabeledContent("Build", value: bundleValue("CFBundleVersion"))
                 }
-                topic("On this device", "Courtside stores its library locally, so you can record games and use downloaded videos offline. Export a portable backup from Settings.")
-                topic("Optional iCloud", "Cloud builds use the private iCloud database of your signed-in Apple Account for player, game, and clip details. Video files use the Courtside folder in iCloud Drive and download on demand on another device.")
+                topic("On this device", "And 1 Stats Tracker stores its library locally, so you can record games and use downloaded videos offline. Export a portable backup from Settings.")
+                topic("Optional iCloud", "Cloud builds use the private iCloud database of your signed-in Apple Account for player, game, and clip details. Video files use the And 1 Stats Tracker folder in iCloud Drive and download on demand on another device.")
             }
         }
         .scrollContentBackground(.hidden)
         .background(CourtBackdrop())
-        .navigationTitle(page == .help ? "How to Use" : "About Courtside")
+        .navigationTitle(page == .help ? "How to Use" : "About And 1 Stats Tracker")
     }
 
     private func topic(_ title: String, _ detail: String) -> some View {

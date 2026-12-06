@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Courtside</string>
+	<string>And 1 Stats Tracker</string>
 	<key>CFBundleIcons</key>
 	<dict>
 		<key>CFBundlePrimaryIcon</key>
@@ -23,7 +23,7 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Courtside Backup</string>
+			<string>And 1 Stats Tracker Backup</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -43,7 +43,7 @@
 			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
 			<true/>
 			<key>NSUbiquitousContainerName</key>
-			<string>Courtside</string>
+			<string>And 1 Stats Tracker</string>
 			<key>NSUbiquitousContainersSupportedFolderLevels</key>
 			<string>Any</string>
 		</dict>
@@ -62,7 +62,7 @@
 				<string>com.apple.package</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Courtside Backup</string>
+			<string>And 1 Stats Tracker Backup</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.courtside.backup</string>
 			<key>UTTypeTagSpecification</key>

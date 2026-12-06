@@ -459,8 +459,8 @@ public enum BackupError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .invalid(let reason): "Invalid Courtside data. " + reason
-        case .unsupportedVersion(let version): "Courtside backup version \(version) is unsupported."
+        case .invalid(let reason): "Invalid And 1 Stats Tracker data. " + reason
+        case .unsupportedVersion(let version): "And 1 Stats Tracker backup version \(version) is unsupported."
         case .conflict(let reason): "Import would overwrite existing data. " + reason
         }
     }
