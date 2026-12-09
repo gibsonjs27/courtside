@@ -1,6 +1,6 @@
 # Courtside
 
-A responsive, single-player basketball tracker built with React, TypeScript and Vite. The public page shows a player profile, season averages, a scoring trend and approved game results. The admin workspace supports live play logging, undo, score and period controls, post-game box scores, private notes and explicit publication.
+A responsive, single-player basketball tracker built with React, TypeScript and Vite. The public page shows a player profile, season averages, a scoring trend and approved game results. The admin workspace supports post-game box scores, private notes and explicit publication.
 
 ## Try the demo
 
@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the URL printed in the terminal. Select **Admin** to start a live game or enter a box score. Finalize a live game, select **Edit**, and choose **Save and publish** to see its stats appear in the profile. The fictional Jordan Miller and five sample games are included. Demo changes stay in this browser's IndexedDB and do not transfer to production.
+Open the URL printed in the terminal. In **Admin**, choose **Post-game entry**, enter a completed game, and select **Save and publish** to show its stats on the profile. The fictional Jordan Miller and five sample games are included. Demo changes stay in this browser's IndexedDB and do not transfer to production.
 
 To try reloading offline, use `pnpm build` and `pnpm preview`. Open the preview online first and wait for the service worker to finish caching before going offline. The Vite development server does not register a service worker.
 
@@ -33,7 +33,7 @@ To try reloading offline, use `pnpm build` and `pnpm preview`. Open the preview 
    ```
 
 4. Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` to the project URL and `VITE_SUPABASE_PUBLISHABLE_KEY` to the project's publishable key. The values are bundled into the site. Keep the secret and service-role keys out of the frontend and GitHub repository.
-5. Run `pnpm dev`. In **Admin**, sign in with the account from step 2. Save a private game, open the profile in a separate browser profile, then verify the game appears only after approval. Use **Edit** on a completed game to correct its box score. **Save without publishing** keeps the current public snapshot visible, and **Save and publish** replaces it. The original play log stays available for games tracked live.
+5. Run `pnpm dev`. In **Admin**, sign in with the account from step 2. Save a private game, open the profile in a separate browser profile, then verify the game appears only after approval. Use **Edit** on a completed game to correct its box score. **Save without publishing** keeps the current public snapshot visible, and **Save and publish** replaces it. Previously recorded play logs remain available. For an incomplete game from the old tracker, use **Enter final box score** to review its recorded totals and finish the entry.
 
 [Supabase password authentication](https://supabase.com/docs/guides/auth/passwords) · [Supabase row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security)
 
@@ -49,8 +49,8 @@ To try reloading offline, use `pnpm build` and `pnpm preview`. Open the preview 
 
 - Public reads are limited to `public_profile` and `approved_games`. Approved snapshots contain the opponent, date, final team score, points, rebounds, assists, steals and blocks. Private events, shooting counts, turnovers, fouls and notes stay in owner-scoped game records. Edits are private until you republish.
 - Open production once and sign in online before a game. Keep the admin workspace available when expecting a loss of internet. IndexedDB stores edits and pending commands together and replays the queue when the app is open online with a valid session. If an offline reload cannot restore the session, reconnect and sign in again to resume syncing.
-- Server revisions prevent a second device from silently overwriting a game. A conflicting command pauses the queue. Export pending changes, then discard the pending queue and re-enter the needed changes against the latest server version. Treat the export as private. Use one scoring device per game when possible.
-- The browser retains cached data and unsynced edits on the scoring device. Use a trusted browser profile. Clearing its site data removes unsynced edits. Previously cached public stats can remain visible offline until the visitor reconnects.
+- Server revisions prevent a second device from silently overwriting a game. A conflicting command pauses the queue. Export pending changes, then discard the pending queue and re-enter the needed changes against the latest server version. Treat the export as private. Use one device at a time when editing a game.
+- The browser retains cached data and unsynced edits on the reporting device. Use a trusted browser profile. Clearing its site data removes unsynced edits. Previously cached public stats can remain visible offline until the visitor reconnects.
 - The profile overview uses the most recent published season, and **All charts** opens the career explorer. Seasons run August through July and are assigned from the game date. Set **Grade** and **Venue** when entering or editing a game. Older games without these fields appear as **Unspecified** until tagged. Save and publish a tagged game for its grade and venue to appear publicly. In Admin, **Detailed stats** includes private shooting splits, turnovers and fouls.
 - Run the [career splits migration](supabase/migrations/202611210002_career_splits.sql) after the initial migration when setting up a new project or upgrading an existing one.
 
@@ -87,7 +87,7 @@ Microsoft. Video encoding support can vary with the original recording format.
 Apply the [game labels migration](supabase/migrations/202611220005_game_labels.sql)
 after the earlier migrations to show labels on the public profile. In Admin,
 choose **District**, **Tournament**, or **No label** when entering or editing a
-game, including live games. Existing games start unlabeled. Use **Save and
+completed game. Existing games start unlabeled. Use **Save and
 publish** to update a game's public label.
 
 The season overview shows the district record when the season includes a

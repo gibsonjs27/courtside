@@ -2,7 +2,7 @@ import GameClips from './GameClips'
 import { oneDriveConfigured, oneDriveReturnGame } from './oneDrive'
 import StatsExplorer from './StatsExplorer'
 import { useRef, useState, type FormEvent } from 'react'
-import { gameDate, gameLabels, gameLabelText, grades, venues, newest, newGame, points, stats, summary, statLabels, totals, type GameWrite, type Game, type Stat } from './model'
+import { gameDate, gameLabels, gameLabelText, grades, venues, newest, newGame, points, stats, summary, statLabels, totals, type GameWrite, type Game } from './model'
 import type { LocalState } from './store'
 
 type Write = (kind: GameWrite, game: Game) => Promise<boolean>
@@ -10,7 +10,7 @@ type Write = (kind: GameWrite, game: Game) => Promise<boolean>
 export function SignIn({ onSignIn }: { onSignIn: (email: string, password: string) => Promise<void> }) {
   const [busy, setBusy] = useState(false)
   return <section className="panel credentials">
-    <h1>Admin sign-in</h1><p>Sign in to track games and manage public stats.</p>
+    <h1>Admin sign-in</h1><p>Sign in to manage game results and public stats.</p>
     <form onSubmit={async event => {
       event.preventDefault()
       const data = new FormData(event.currentTarget)
@@ -29,7 +29,6 @@ function BoxForm({ initial, busy, onSave, onCancel }: {
   initial: Game; busy: boolean; onSave: (game: Game, kind: GameWrite) => void; onCancel?: () => void
 }) {
   const [counts, setCounts] = useState(initial.counts)
-  const box = initial.mode === 'box'
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -61,43 +60,16 @@ function BoxForm({ initial, busy, onSave, onCancel }: {
       <label>Team score<input required name="us" type="number" inputMode="numeric" min="0" max="999" defaultValue={initial.us} /></label>
       <label>Opponent score<input required name="them" type="number" inputMode="numeric" min="0" max="999" defaultValue={initial.them} /></label>
     </div>
-    {box && <><h3>Box score <span>{points(counts)} points</span></h3><div className="form-grid stat-inputs">{stats.map(stat =>
+    <h3>Box score <span>{points(counts)} points</span></h3><div className="form-grid stat-inputs">{stats.map(stat =>
       <label key={stat}>{statLabels[stat]}<input required type="number" inputMode="numeric" min="0" max="999" value={counts[stat]} onChange={event => setCounts({ ...counts, [stat]: event.target.valueAsNumber || 0 })} /></label>
-    )}</div></>}
+    )}</div>
     <label>Private notes<textarea name="notes" rows={2} maxLength={2000} defaultValue={initial.notes} /></label>
     <div className="action-row">
-      <button disabled={busy} className={box ? undefined : 'primary'}>{box ? (initial.published ? 'Save without publishing' : 'Save privately') : initial.rev ? 'Save changes' : 'Start tracking'}</button>
-      {box && <button className="primary" value="publish" disabled={busy}>Save and publish</button>}
+      <button disabled={busy}>{initial.published ? 'Save without publishing' : 'Save privately'}</button>
+      <button className="primary" value="publish" disabled={busy}>Save and publish</button>
       {onCancel && <button type="button" disabled={busy} onClick={onCancel}>Cancel</button>}
     </div>
   </form>
-}
-
-const negativeStats = new Set<Stat>(['missTwo', 'missThree', 'missFree', 'tov', 'foul'])
-
-function Live({ game, busy, save }: { game: Game; busy: boolean; save: (game: Game) => void }) {
-  const counts = totals(game)
-  const add = (stat: Stat) => save({ ...game, events: [...game.events, { id: crypto.randomUUID(), stat, period: game.period, time: Date.now() }] })
-  const score = (side: 'us' | 'them', label: string) => <div>
-    <small>{label.toUpperCase()}</small><strong>{game[side]}</strong>
-    <div className="score-controls">
-      <button aria-label={'Subtract one from ' + label} disabled={busy || game[side] === 0} onClick={() => save({ ...game, [side]: game[side] - 1 })}>−</button>
-      <button aria-label={'Add one to ' + label} disabled={busy || game[side] === 999} onClick={() => save({ ...game, [side]: game[side] + 1 })}>+</button>
-    </div>
-  </div>
-  return <>
-    <div className="scoreboard">
-      {score('us', 'team score')}
-      <div><label>Period<select value={game.period} disabled={busy} onChange={event => save({ ...game, period: Number(event.target.value) })}>
-        {Array.from({ length: 12 }, (_, index) => <option key={index} value={index + 1}>{index < 4 ? 'Q' + (index + 1) : 'OT' + (index - 3)}</option>)}
-      </select></label></div>
-      {score('them', 'opponent score')}
-    </div>
-    <div className="live-totals"><strong>{points(counts)} PTS</strong><span>{counts.reb} REB</span><span>{counts.ast} AST</span><span>{counts.stl} STL</span><span>{counts.blk} BLK</span></div>
-    <h3>Log a play</h3>
-    <div className="event-buttons" aria-label="Live stat buttons">{stats.map(stat => <button className={negativeStats.has(stat) ? 'negative' : 'positive'} key={stat} disabled={busy} onClick={() => add(stat)}><span>{statLabels[stat]}</span><small aria-label={counts[stat] + ' recorded'}>{counts[stat]}</small></button>)}</div>
-    <div className="action-row"><button disabled={busy || !game.events.length} onClick={() => save({ ...game, events: game.events.slice(0, -1) })}>Undo last play</button><button className="primary" disabled={busy} onClick={() => save({ ...game, status: 'final' })}>Finalize game</button></div>
-  </>
 }
 
 export default function Admin({ state, write, retry, discard, onSignOut, offline }: {
@@ -120,8 +92,8 @@ export default function Admin({ state, write, retry, discard, onSignOut, offline
       }
     } finally { setBusy(false) }
   }
-  const openDraft = (mode: Game['mode']) => {
-    setDraft(newGame(mode))
+  const openDraft = () => {
+    setDraft(newGame())
     setSelected(undefined)
     editor.current?.scrollIntoView({ block: 'nearest' })
   }
@@ -135,12 +107,11 @@ export default function Admin({ state, write, retry, discard, onSignOut, offline
   }
   return <>
     <section className="admin-banner">
-      <div><span className="season"><span/> {onSignOut ? 'Private workspace' : 'Demo workspace'}</span><h1>Game tracker</h1><p>Track a game live or enter the box score afterward.</p></div>
+      <div><span className="season"><span/> {onSignOut ? 'Private workspace' : 'Demo workspace'}</span><h1>Game reports</h1><p>Enter completed games and manage published stats.</p></div>
       {onSignOut && <button onClick={onSignOut}>Sign out</button>}
     </section>
     <div className="admin-actions">
-      <button className="primary" onClick={() => { setView('games'); openDraft('live') }} disabled={busy}>＋ New live game</button>
-      <button onClick={() => { setView('games'); openDraft('box') }} disabled={busy}>Post-game entry</button>
+      <button className="primary" onClick={() => { setView('games'); openDraft() }} disabled={busy}>Post-game entry</button>
       <button aria-pressed={view === 'stats'} onClick={() => setView(view === 'stats' ? 'games' : 'stats')}>{view === 'stats' ? 'Back to games' : 'Detailed stats'}</button>
       <span role="status">{state.queue.length ? state.queue.length + ' pending sync' : offline ? 'Offline' : onSignOut ? 'Synced' : 'Saved on this device'}</span>
     </div>
@@ -149,32 +120,25 @@ export default function Admin({ state, write, retry, discard, onSignOut, offline
     <div className="admin-grid view-enter">
       <section className="panel archive"><header className="panel-head"><h2>My games</h2></header>
         {newest(state.games).map(item => <button key={item.id} className={'archive-item ' + (selected === item.id ? 'selected' : '')} onClick={() => { setSelected(item.id); setDraft(undefined); editor.current?.scrollIntoView({ block: 'nearest' }) }} disabled={busy}>
-          <strong>{item.opponent}</strong><span>{gameDate(item.date)}{item.label && ' · ' + gameLabelText(item.label)} · {item.status === 'live' ? 'In progress' : item.published ? 'Published' : 'Private'}</span>
+          <strong>{item.opponent}</strong><span>{gameDate(item.date)}{item.label && ' · ' + gameLabelText(item.label)} · {item.status === 'live' ? 'Incomplete' : item.published ? 'Published' : 'Private'}</span>
         </button>)}
-        {!state.games.length && <p className="empty">Start a live game or enter a completed game.</p>}
+        {!state.games.length && <p className="empty">Enter a completed game to get started.</p>}
       </section>
       <section className="panel editor" ref={editor}>
-        {!current ? <div className="editor-body"><h2>Ready to track?</h2><p>Select a game or start a new one.</p></div> : <>
-          <header className="panel-head view-enter" key={current.id}><div><h2>{current.opponent || (current.mode === 'live' ? 'New live game' : 'Post-game entry')}</h2><p>{current.rev ? (current.status === 'live' ? 'In progress' : 'Final') + ' · ' + (current.published ? 'Published' : 'Private') : 'Game details'}{current.label && ' · ' + gameLabelText(current.label)}</p></div></header>
+        {!current ? <div className="editor-body"><h2>Game details</h2><p>Select a game or enter a completed game.</p></div> : <>
+          <header className="panel-head view-enter" key={current.id}><div><h2>{current.opponent || 'Post-game entry'}</h2><p>{current.rev ? (current.status === 'live' ? 'Incomplete' : 'Final') + ' · ' + (current.published ? 'Published' : 'Private') : 'Game details'}{current.label && ' · ' + gameLabelText(current.label)}</p></div></header>
           <div className="editor-body view-enter" key={current.id + (draft ? "-edit" : "-" + current.status)}>
             {draft ? <BoxForm key={draft.id + draft.rev} initial={draft} busy={busy}
               onSave={(next, kind) => void save(kind, next)} onCancel={() => setDraft(undefined)} /> : game && <>
-              {game.status === 'live' ? <>
-                <Live game={game} busy={busy} save={next => void save('save', next)} />
-                <details className="edit-details"><summary>Edit game details and score</summary>
-                  <BoxForm key={game.id + game.rev} initial={game} busy={busy} onSave={next => void save('save', next)} />
-                </details>
-              </> : <>
-                <div className="live-totals"><strong>{points(totals(game))} PTS</strong><span>{totals(game).reb} REB</span><span>{totals(game).ast} AST</span><span>{totals(game).stl} STL</span><span>{totals(game).blk} BLK</span></div>
-                <div className="action-row">
-                  <button className="primary" disabled={busy} onClick={() => setDraft({ ...game, mode: 'box', counts: totals(game) })}>Edit</button>
-                  {game.published && <button disabled={busy} onClick={() => {
-                    if (confirm('Remove the game against ' + game.opponent + ' from the public profile? You can publish it again from Admin.')) {
-                      void save('unpublish', game)
-                    }
-                  }}>Unpublish</button>}
-                </div>
-              </>}
+              <div className="game-totals"><strong>{points(totals(game))} PTS</strong><span>{totals(game).reb} REB</span><span>{totals(game).ast} AST</span><span>{totals(game).stl} STL</span><span>{totals(game).blk} BLK</span></div>
+              <div className="action-row">
+                <button className="primary" disabled={busy} onClick={() => setDraft({ ...game, mode: 'box', status: 'final', counts: totals(game) })}>{game.status === 'live' ? 'Enter final box score' : 'Edit'}</button>
+                {game.published && <button disabled={busy} onClick={() => {
+                  if (confirm('Remove the game against ' + game.opponent + ' from the public profile? You can publish it again from Admin.')) {
+                    void save('unpublish', game)
+                  }
+                }}>Unpublish</button>}
+              </div>
               {(game.mode === 'live' || game.events.length > 0) && <details className="play-log"><summary>Play log ({game.events.length})</summary>
                 <ol reversed>{[...game.events].reverse().map(play => <li key={play.id}>{play.period <= 4 ? 'Q' + play.period : 'OT' + (play.period - 4)} · {statLabels[play.stat]} · {new Date(play.time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</li>)}</ol>
               </details>}

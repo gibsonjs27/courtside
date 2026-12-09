@@ -67,11 +67,11 @@ export function demoGames(): Game[] {
     counts: { ...emptyCounts(), two: Math.floor(game.pts / 2), free: game.pts % 2, reb: game.reb, ast: game.ast, stl: game.stl, blk: game.blk },
   }))
 }
-export function newGame(mode: Game['mode']): Game {
+export function newGame(): Game {
   const today = new Date()
   today.setMinutes(today.getMinutes() - today.getTimezoneOffset())
   return { id: crypto.randomUUID(), rev: 0, date: today.toISOString().slice(0, 10), opponent: '', us: 0, them: 0,
-    status: mode === 'live' ? 'live' : 'final', mode, period: 1, counts: emptyCounts(), events: [], notes: '', published: false }
+    status: 'final', mode: 'box', period: 1, counts: emptyCounts(), events: [], notes: '', published: false }
 }
 export const gameDate = (date: string) => new Date(date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 export const newest = <T extends { date: string; id: string }>(games: T[]) =>

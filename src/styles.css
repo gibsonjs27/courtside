@@ -153,22 +153,14 @@ main { padding-top: 28px; min-height: calc(100vh - 140px); }
 .editor-body, .credentials { padding: 19px; }
 .credentials { max-width: 460px; margin: 28px auto; }
 .credentials form, .game-form { display: grid; gap: 14px; margin-top: 13px; }
-.game-form label, .credentials label, .scoreboard label { display: grid; gap: 4px; color: var(--muted); font-size: .86rem; font-weight: 700; }
+.game-form label, .credentials label { display: grid; gap: 4px; color: var(--muted); font-size: .86rem; font-weight: 700; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .stat-inputs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .game-form h3 span { margin-left: 6px; color: var(--muted); font-size: .9rem; }
 input, textarea, select { color: var(--ink); background: var(--paper); border: 1px solid var(--field-line); border-radius: 7px; min-height: 43px; padding: 8px; width: 100%; min-width: 0; }
 textarea { resize: vertical; }
 .game-form > button, .credentials form > button { justify-self: start; }
-.scoreboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: center; text-align: center; background: var(--dark); color: white; border-radius: 11px; padding: 12px; }
-.scoreboard > div { display: grid; justify-items: center; }
-.scoreboard strong { font-size: 2.35rem; line-height: 1.12; color: var(--on-maroon); }
-.scoreboard small, .scoreboard label { color: #f4e4ea; }
-.scoreboard select { width: auto; }
-.live-totals { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; font-size: .89rem; }
-.event-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 8px 0 12px; }
-.event-buttons button { display: flex; justify-content: space-between; gap: 5px; align-items: center; text-align: left; min-height: 48px; padding-inline: 8px; }
-.event-buttons small { color: var(--muted); }
+.game-totals { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; font-size: .89rem; }
 .play-log, .edit-details, .queue-tools, .publish-box { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
 .play-log ol { margin-bottom: 0; padding-left: 21px; color: var(--muted); }
 .publish-box p, .queue-tools p { margin: 5px 0 10px; }
@@ -214,12 +206,7 @@ summary { font-weight: 750; }
   .admin-banner { padding: 16px; }
   .admin-banner p { font-size: .9rem; }
   .editor-body { padding: 12px; }
-  .event-buttons button { font-size: .79rem; }
 }
-.score-controls { display: flex; gap: 5px; }
-.score-controls button { min-height: 35px; min-width: 35px; padding: 2px; border-color: #ad7788; background: #4b1426; color: #fff; }
-.score-controls button:hover { background: #82394f; }
-.score-controls button:focus-visible { outline-color: var(--on-maroon); }
 
 .hero-with-portrait {
   display: grid;
@@ -277,17 +264,9 @@ summary { font-weight: 750; }
 .stat-detail dl div { background: var(--surface); padding: 8px; border-radius: 6px; }
 .stat-detail dt { font-size: .8rem; }
 .stat-detail dd { margin: 0; font-size: 1.2rem; font-weight: 800; }
-.event-buttons button { flex-direction: column; justify-content: center; align-items: center; text-align: center; min-height: 65px; }
-.event-buttons .positive, .event-buttons .negative { color: #fff; }
-.event-buttons .positive { background: #17613c; border-color: #3b8d60; }
-.event-buttons .positive:hover { background: #1c7549; }
-.event-buttons .negative { background: #9d2e3e; border-color: #c55765; }
-.event-buttons .negative:hover { background: #b43649; }
-.event-buttons button small { color: inherit; }
 @media (max-width: 600px) {
   .stats-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stats-chart-row { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 3rem; }
-  .event-buttons button { min-height: 69px; font-size: .88rem; }
 }
 
 .theme-select {
