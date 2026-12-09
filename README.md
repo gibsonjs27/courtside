@@ -81,3 +81,15 @@ private until you choose **Publish clip**. Visitors can then play it under
 **Highlights** on the profile. Unpublishing revokes the app-created sharing
 link. For the first live test, check playback in Safari while signed out of
 Microsoft. Video encoding support can vary with the original recording format.
+
+## Game labels
+
+Apply the [game labels migration](supabase/migrations/202611220005_game_labels.sql)
+after the earlier migrations to show labels on the public profile. In Admin,
+choose **District**, **Tournament**, or **No label** when entering or editing a
+game, including live games. Existing games start unlabeled. Use **Save and
+publish** to update a game's public label.
+
+The season overview shows the district record when the season includes a
+published District game. **Exclude tournament games** changes the displayed
+team record while keeping tournament games in the game log and player stats.

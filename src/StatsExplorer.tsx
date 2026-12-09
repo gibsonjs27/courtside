@@ -1,6 +1,6 @@
 import MetricsTimeline from './MetricsTimeline'
 import { useState } from 'react'
-import { gameResult, grades, venues, seasonOf, newest, statLabels, stats, type Counts, type PublicGame } from './model'
+import { gameLabelText, gameResult, grades, venues, seasonOf, newest, statLabels, stats, type Counts, type PublicGame } from './model'
 
 type StatGame = PublicGame
 const basic = [
@@ -126,7 +126,7 @@ export default function StatsExplorer({ games, detailed = false, initialMetric }
         </div>}
         <label className="game-drilldown">Game details<select value={game?.id ?? ''} onChange={e => setSelected(e.target.value)}><option value="">Choose a game</option>{filtered.map(item => <option key={item.id} value={item.id}>{item.opponent} · {item.date}</option>)}</select></label>
         {game && <section className="stat-detail view-enter" key={game.id} aria-label="Game box score">
-          <h3>{game.opponent} · {game.us}–{game.them}</h3>
+          <h3>{game.opponent} · {game.us}–{game.them}{game.label && ' · ' + gameLabelText(game.label)}</h3>
           <p>{game.date} · {game.grade ? 'Grade ' + game.grade : 'Unspecified grade'} · {game.venue || 'Unspecified venue'}</p>
           <dl>{metrics.map(([key, label]) => {
             const percentage = shooting.some(([item]) => item === key)

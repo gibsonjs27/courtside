@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { GameHighlights, type Highlight } from './GameClips'
-import { gameResult, type Profile, type PublicGame } from './model'
+import { gameLabelText, gameResult, type Profile, type PublicGame } from './model'
 
 export default function GameSummary({ game, profile, highlights, onClose }: {
   game: PublicGame
@@ -32,7 +32,7 @@ export default function GameSummary({ game, profile, highlights, onClose }: {
     <header className="panel-head">
       <div>
         <h2 id="game-summary-title">Game summary</h2>
-        <p><time dateTime={game.date}>{game.date}</time>{game.venue && ' · ' + game.venue}</p>
+        <p><time dateTime={game.date}>{game.date}</time>{game.venue && ' · ' + game.venue} · {gameLabelText(game.label)}</p>
       </div>
       <form method="dialog"><button type="submit">Close</button></form>
     </header>

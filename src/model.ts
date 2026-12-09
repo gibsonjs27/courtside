@@ -8,7 +8,10 @@ export type Counts = Record<Stat, number>
 export type Play = { id: string; stat: Stat; period: number; time: number }
 export const grades = ['9', '10', '11', '12'] as const
 export const venues = ['Home', 'Away', 'Neutral'] as const
-export type GameContext = { grade?: typeof grades[number] | ''; venue?: typeof venues[number] | '' }
+export const gameLabels = { district: 'District', tournament: 'Tournament' } as const
+export type GameLabel = keyof typeof gameLabels
+export const gameLabelText = (label?: GameLabel | null) => (label && gameLabels[label]) || 'No label'
+export type GameContext = { grade?: typeof grades[number] | ''; venue?: typeof venues[number] | ''; label?: GameLabel | null }
 export type Game = GameContext & {
   id: string; rev: number; date: string; opponent: string; us: number; them: number;
   status: 'live' | 'final'; mode: 'live' | 'box'; period: number;
@@ -18,6 +21,13 @@ export type PublicGame = GameContext & Pick<Game, 'id' | 'date' | 'opponent' | '
   pts: number; reb: number; ast: number; stl: number; blk: number; box?: Counts | null;
 }
 export const gameResult = (game: PublicGame) => game.us > game.them ? 'W' : game.us < game.them ? 'L' : 'T'
+export function teamRecord(games: PublicGame[]) {
+  if (!games.length) return '—'
+  const wins = games.filter(game => gameResult(game) === 'W').length
+  const losses = games.filter(game => gameResult(game) === 'L').length
+  const ties = games.length - wins - losses
+  return [wins, losses, ...(ties ? [ties] : [])].join('–')
+}
 export type Profile = { name: string; team: string; number: string; position: string; season: string }
 export type Command = { id: string; kind: 'save' | 'publish' | 'unpublish' | 'delete'; game: Game }
 export type GameWrite = Command['kind'] | 'save-and-publish'
@@ -35,9 +45,9 @@ export function seasonOf(date: string) {
   return year + '–' + String(year + 1).slice(-2)
 }
 export function summary(game: Game): PublicGame {
-  const { id, date, opponent, us, them, grade, venue } = game
+  const { id, date, opponent, us, them, grade, venue, label } = game
   const counts = totals(game)
-  return { id, date, opponent, us, them, grade, venue, box: counts, pts: points(counts), reb: counts.reb, ast: counts.ast, stl: counts.stl, blk: counts.blk }
+  return { id, date, opponent, us, them, grade, venue, label, box: counts, pts: points(counts), reb: counts.reb, ast: counts.ast, stl: counts.stl, blk: counts.blk }
 }
 export const demoProfile: Profile = { name: 'Jordan Miller', team: 'Westfield Wolves', number: '24', position: 'Guard', season: '2025–26 Season' }
 export const demoPublic: PublicGame[] = [

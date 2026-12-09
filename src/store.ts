@@ -76,13 +76,13 @@ export function record(scope: string, kind: GameWrite, game: Game) {
 export async function fetchPublic() {
   if (!supabase) return local('demo')
   const fields = 'id,date,opponent,us,them,pts,reb,ast,stl,blk'
+  const query = <Columns extends string>(columns: Columns) => supabase.from('approved_games').select(columns).order('date', { ascending: false })
   const [profile, result] = await Promise.all([
     supabase.from('public_profile').select('name,team,number,position,season').eq('id', 1).maybeSingle(),
-    supabase.from('approved_games').select(`${fields},grade,venue,box`).order('date', { ascending: false }),
+    query(`${fields},grade,venue,box,label`),
   ])
-  const games = result.error?.code === '42703'
-    ? await supabase.from('approved_games').select(`${fields},grade,venue`).order('date', { ascending: false })
-    : result
+  const withBox = result.error?.code === '42703' ? await query(`${fields},grade,venue,box`) : result
+  const games = withBox.error?.code === '42703' ? await query(`${fields},grade,venue`) : withBox
   if (profile.error || games.error) throw new Error(profile.error?.message ?? games.error?.message)
   return local('public', state => {
     state.profile = profile.data

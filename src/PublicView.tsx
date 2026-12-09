@@ -1,7 +1,7 @@
 import { curvePath } from './chartCurve'
 import GameLog from './GameLog'
-import { useEffect } from 'react'
-import { gameDate, newest, seasonOf, type Profile, type PublicGame } from './model'
+import { useEffect, useState } from 'react'
+import { gameDate, newest, seasonOf, teamRecord, type Profile, type PublicGame } from './model'
 import rhyderJumper from './rhyder-three-point-jumper.png'
 
 export function Court() {
@@ -18,9 +18,10 @@ export default function PublicView({ profile, games }: { profile: Profile | null
   const season = allGames[0] && seasonOf(allGames[0].date)
   const sorted = allGames.filter(game => seasonOf(game.date) === season)
   const recent = sorted.slice(0, 5).reverse()
-  const wins = sorted.filter(game => game.us > game.them).length
-  const losses = sorted.filter(game => game.us < game.them).length
-  const ties = sorted.length - wins - losses
+  const [excludeTournaments, setExcludeTournaments] = useState(false)
+  const districtGames = sorted.filter(game => game.label === 'district')
+  const hasTournamentGames = sorted.some(game => game.label === 'tournament')
+  const recordGames = excludeTournaments ? sorted.filter(game => game.label !== 'tournament') : sorted
   const peak = Math.max(25, ...recent.map(game => game.pts))
   const scoringLine = curvePath(recent.map(game => game.pts),
     index => (index + 0.5) * 100 / recent.length, points => 169 * (1 - points / peak))
@@ -45,7 +46,16 @@ export default function PublicView({ profile, games }: { profile: Profile | null
           <strong>{sorted.length ? (sorted.reduce((total, game) => total + game[stat], 0) / sorted.length).toFixed(1) : '—'}</strong>
           <small>{stat.toUpperCase()} / GAME</small>
         </a>)}
-        <div className="metric"><span>Team record</span><strong>{sorted.length ? [wins, losses, ...(ties ? [ties] : [])].join('–') : '—'}</strong><small>{ties ? 'W / L / T' : 'WINS / LOSSES'}</small></div>
+        <div className="metric">
+          <span>{excludeTournaments && hasTournamentGames ? 'Regular-season record' : 'Team record'}</span>
+          <strong>{teamRecord(recordGames)}</strong>
+          <small>W / L{recordGames.some(game => game.us === game.them) && ' / T'}</small>
+          {districtGames.length > 0 && <span>District record {teamRecord(districtGames)}</span>}
+          {hasTournamentGames && <label className="record-option">
+            <input type="checkbox" checked={excludeTournaments} onChange={event => setExcludeTournaments(event.target.checked)} />
+            Exclude tournament games
+          </label>}
+        </div>
       </div>
     </section>
     <div className="public-grid">

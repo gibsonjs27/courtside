@@ -2,7 +2,7 @@ import GameClips from './GameClips'
 import { oneDriveConfigured, oneDriveReturnGame } from './oneDrive'
 import StatsExplorer from './StatsExplorer'
 import { useRef, useState, type FormEvent } from 'react'
-import { gameDate, grades, venues, newest, newGame, points, stats, summary, statLabels, totals, type GameWrite, type Game, type Stat } from './model'
+import { gameDate, gameLabels, gameLabelText, grades, venues, newest, newGame, points, stats, summary, statLabels, totals, type GameWrite, type Game, type Stat } from './model'
 import type { LocalState } from './store'
 
 type Write = (kind: GameWrite, game: Game) => Promise<boolean>
@@ -43,7 +43,8 @@ function BoxForm({ initial, busy, onSave, onCancel }: {
     const publish = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'publish'
     const grade = grades.find(value => value === data.get('grade')) ?? ''
     const venue = venues.find(value => value === data.get('venue')) ?? ''
-    onSave({ ...initial, counts, grade, venue, opponent, date: String(data.get('date')),
+    const label = data.get('label')
+    onSave({ ...initial, counts, grade, venue, label: label === 'district' || label === 'tournament' ? label : null, opponent, date: String(data.get('date')),
       us: Number(data.get('us')), them: Number(data.get('them')), notes: String(data.get('notes')) },
     publish ? 'save-and-publish' : 'save')
   }
@@ -53,6 +54,10 @@ function BoxForm({ initial, busy, onSave, onCancel }: {
       <label>Game date<input required name="date" type="date" defaultValue={initial.date} /></label>
       <label>Grade<select name="grade" defaultValue={initial.grade ?? ''}><option value="">Unspecified</option>{grades.map(grade => <option key={grade} value={grade}>Grade {grade}</option>)}</select></label>
       <label>Venue<select name="venue" defaultValue={initial.venue ?? ''}><option value="">Unspecified</option>{venues.map(venue => <option key={venue}>{venue}</option>)}</select></label>
+      <label>Game label<select name="label" defaultValue={initial.label ?? ''}>
+        <option value="">No label</option>
+        {Object.entries(gameLabels).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+      </select></label>
       <label>Team score<input required name="us" type="number" inputMode="numeric" min="0" max="999" defaultValue={initial.us} /></label>
       <label>Opponent score<input required name="them" type="number" inputMode="numeric" min="0" max="999" defaultValue={initial.them} /></label>
     </div>
@@ -144,13 +149,13 @@ export default function Admin({ state, write, retry, discard, onSignOut, offline
     <div className="admin-grid view-enter">
       <section className="panel archive"><header className="panel-head"><h2>My games</h2></header>
         {newest(state.games).map(item => <button key={item.id} className={'archive-item ' + (selected === item.id ? 'selected' : '')} onClick={() => { setSelected(item.id); setDraft(undefined); editor.current?.scrollIntoView({ block: 'nearest' }) }} disabled={busy}>
-          <strong>{item.opponent}</strong><span>{gameDate(item.date)} · {item.status === 'live' ? 'In progress' : item.published ? 'Published' : 'Private'}</span>
+          <strong>{item.opponent}</strong><span>{gameDate(item.date)}{item.label && ' · ' + gameLabelText(item.label)} · {item.status === 'live' ? 'In progress' : item.published ? 'Published' : 'Private'}</span>
         </button>)}
         {!state.games.length && <p className="empty">Start a live game or enter a completed game.</p>}
       </section>
       <section className="panel editor" ref={editor}>
         {!current ? <div className="editor-body"><h2>Ready to track?</h2><p>Select a game or start a new one.</p></div> : <>
-          <header className="panel-head view-enter" key={current.id}><div><h2>{current.opponent || (current.mode === 'live' ? 'New live game' : 'Post-game entry')}</h2><p>{current.rev ? (current.status === 'live' ? 'In progress' : 'Final') + ' · ' + (current.published ? 'Published' : 'Private') : 'Game details'}</p></div></header>
+          <header className="panel-head view-enter" key={current.id}><div><h2>{current.opponent || (current.mode === 'live' ? 'New live game' : 'Post-game entry')}</h2><p>{current.rev ? (current.status === 'live' ? 'In progress' : 'Final') + ' · ' + (current.published ? 'Published' : 'Private') : 'Game details'}{current.label && ' · ' + gameLabelText(current.label)}</p></div></header>
           <div className="editor-body view-enter" key={current.id + (draft ? "-edit" : "-" + current.status)}>
             {draft ? <BoxForm key={draft.id + draft.rev} initial={draft} busy={busy}
               onSave={(next, kind) => void save(kind, next)} onCancel={() => setDraft(undefined)} /> : game && <>

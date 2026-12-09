@@ -98,6 +98,8 @@ main { padding-top: 28px; min-height: calc(100vh - 140px); }
 .metric > span { color: var(--muted); font-size: .87rem; font-weight: 650; }
 .metric strong { font-size: clamp(2rem, 4vw, 2.75rem); letter-spacing: -.065em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .metric small { color: var(--muted); font-size: .68rem; letter-spacing: .085em; font-weight: 750; }
+.record-option { display: flex; align-items: flex-start; gap: 6px; font-size: .75rem; }
+.record-option input { width: auto; min-height: 0; margin: .15em 0 0; }
 .metric.featured { background: var(--tint); border-color: var(--tint-border); }
 .public-grid, .admin-grid { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 13px; min-width: 0; overflow: hidden; }
