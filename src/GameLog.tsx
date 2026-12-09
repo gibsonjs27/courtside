@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import GameSummary from './GameSummary'
-import { usePublicHighlights, type Highlight } from './GameClips'
+import type { Highlight } from './github'
 import { gameLabelText, gameResult, type Profile, type PublicGame } from './model'
 
 const columns = [
@@ -9,10 +9,9 @@ const columns = [
 ] as const
 type Column = typeof columns[number][0]
 
-export default function GameLog({ games, profile }: { games: PublicGame[]; profile: Profile | null }) {
+export default function GameLog({ games, profile, clips }: { games: PublicGame[]; profile: Profile | null; clips: Highlight[] }) {
   const [sort, setSort] = useState<{ column: Column; ascending: boolean }>({ column: 'date', ascending: false })
   const [selectedId, setSelectedId] = useState<string>()
-  const { clips, failed } = usePublicHighlights()
   const byGame = new Map<string, Highlight[]>()
   for (const clip of clips) {
     const list = byGame.get(clip.game_id) ?? []
@@ -31,7 +30,6 @@ export default function GameLog({ games, profile }: { games: PublicGame[]; profi
   const selected = games.find(game => game.id === selectedId)
   return <section id="game-log" className="panel game-log" aria-labelledby="log-title">
     <header className="panel-head"><div><h2 id="log-title">Game log</h2><p>Select a game for its box score or a column to sort</p></div></header>
-    {failed && <p className="empty" role="status">Game highlights couldn’t load. Try refreshing the page.</p>}
     {rows.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Sortable game log">
       <table className="game-table sortable-log">
         <thead><tr>{columns.map(([column, label]) => <th key={column} scope="col" aria-sort={sort.column === column ? sort.ascending ? 'ascending' : 'descending' : undefined}>

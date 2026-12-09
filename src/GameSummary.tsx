@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { GameHighlights, type Highlight } from './GameClips'
+import { GameHighlights } from './GameClips'
+import type { Highlight } from './github'
 import { gameLabelText, gameResult, type Profile, type PublicGame } from './model'
 
 export default function GameSummary({ game, profile, highlights, onClose }: {

@@ -1,25 +1,25 @@
 import GameClips from './GameClips'
-import { oneDriveConfigured, oneDriveReturnGame } from './oneDrive'
+import { oneDriveReturnGame } from './oneDrive'
 import StatsExplorer from './StatsExplorer'
 import { useRef, useState, type FormEvent } from 'react'
 import { gameDate, gameLabels, gameLabelText, grades, venues, newest, newGame, points, stats, summary, statLabels, totals, type GameWrite, type Game } from './model'
-import type { LocalState } from './store'
+import type { Archive } from './github'
 
 type Write = (kind: GameWrite, game: Game) => Promise<boolean>
+export type UpdateArchive = (change: (value: Archive) => void, description: string) => Promise<Archive>
 
-export function SignIn({ onSignIn }: { onSignIn: (email: string, password: string) => Promise<void> }) {
+export function SignIn({ onSignIn }: { onSignIn: (token: string) => Promise<void> }) {
   const [busy, setBusy] = useState(false)
   return <section className="panel credentials">
-    <h1>Admin sign-in</h1><p>Sign in to manage game results and public stats.</p>
+    <h1>Admin sign-in</h1><p>Enter your GitHub access token for the two Courtside repositories.</p>
     <form onSubmit={async event => {
       event.preventDefault()
       const data = new FormData(event.currentTarget)
       setBusy(true)
-      try { await onSignIn(String(data.get('email')), String(data.get('password'))) }
+      try { await onSignIn(String(data.get('token')).trim()) }
       finally { setBusy(false) }
     }}>
-      <label>Email<input name="email" type="email" autoComplete="username" required /></label>
-      <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+      <label>GitHub access token<input name="token" type="password" autoComplete="off" required /></label>
       <button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
   </section>
@@ -72,16 +72,15 @@ function BoxForm({ initial, busy, onSave, onCancel }: {
   </form>
 }
 
-export default function Admin({ state, write, retry, discard, onSignOut, offline }: {
-  state: LocalState; write: Write; retry: () => void; discard: () => void; onSignOut?: () => void; offline: boolean
+export default function Admin({ archive, write, updateArchive, reload, onSignOut, publishing }: {
+  archive: Archive; write: Write; updateArchive: UpdateArchive; reload: () => void; onSignOut: () => void; publishing: boolean
 }) {
   const [view, setView] = useState<'games' | 'stats'>('games')
   const [selected, setSelected] = useState<string | undefined>(oneDriveReturnGame)
   const [draft, setDraft] = useState<Game>()
   const [busy, setBusy] = useState(false)
-  const [clipCounts, setClipCounts] = useState<Record<string, number>>({})
   const editor = useRef<HTMLElement>(null)
-  const game = state.games.find(item => item.id === selected)
+  const game = archive.games.find(item => item.id === selected)
   const current = draft ?? game
   const save = async (kind: GameWrite, next: Game) => {
     setBusy(true)
@@ -97,32 +96,24 @@ export default function Admin({ state, write, retry, discard, onSignOut, offline
     setSelected(undefined)
     editor.current?.scrollIntoView({ block: 'nearest' })
   }
-  const exportQueue = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(state.queue, null, 2)], { type: 'application/json' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'courtside-pending-private.json'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
   return <>
     <section className="admin-banner">
-      <div><span className="season"><span/> {onSignOut ? 'Private workspace' : 'Demo workspace'}</span><h1>Game reports</h1><p>Enter completed games and manage published stats.</p></div>
-      {onSignOut && <button onClick={onSignOut}>Sign out</button>}
+      <div><span className="season"><span/> Private workspace</span><h1>Game reports</h1><p>Enter completed games and manage published stats.</p></div>
+      <button disabled={busy || publishing} onClick={onSignOut}>Sign out</button>
     </section>
     <div className="admin-actions">
       <button className="primary" onClick={() => { setView('games'); openDraft() }} disabled={busy}>Post-game entry</button>
       <button aria-pressed={view === 'stats'} onClick={() => setView(view === 'stats' ? 'games' : 'stats')}>{view === 'stats' ? 'Back to games' : 'Detailed stats'}</button>
-      <span role="status">{state.queue.length ? state.queue.length + ' pending sync' : offline ? 'Offline' : onSignOut ? 'Synced' : 'Saved on this device'}</span>
+      <button disabled={busy || publishing} onClick={reload}>Refresh and sync</button>
+      {publishing && <span role="status">Syncing public reports…</span>}
     </div>
-    {!!state.queue.length && <details className="queue-tools"><summary>Pending changes</summary><p>Changes are saved on this device. They sync when this workspace is online.</p><div className="action-row"><button onClick={retry}>Retry sync</button><button onClick={exportQueue}>Export queue</button><button disabled={offline || busy} onClick={discard}>Discard pending changes</button></div></details>}
-    {view === 'stats' ? <div className="view-enter"><StatsExplorer detailed games={state.games.filter(game => game.status === 'final').map(summary)} /></div> :
+    {view === 'stats' ? <div className="view-enter"><StatsExplorer detailed games={archive.games.filter(game => game.status === 'final').map(summary)} /></div> :
     <div className="admin-grid view-enter">
       <section className="panel archive"><header className="panel-head"><h2>My games</h2></header>
-        {newest(state.games).map(item => <button key={item.id} className={'archive-item ' + (selected === item.id ? 'selected' : '')} onClick={() => { setSelected(item.id); setDraft(undefined); editor.current?.scrollIntoView({ block: 'nearest' }) }} disabled={busy}>
+        {newest(archive.games).map(item => <button key={item.id} className={'archive-item ' + (selected === item.id ? 'selected' : '')} onClick={() => { setSelected(item.id); setDraft(undefined); editor.current?.scrollIntoView({ block: 'nearest' }) }} disabled={busy}>
           <strong>{item.opponent}</strong><span>{gameDate(item.date)}{item.label && ' · ' + gameLabelText(item.label)} · {item.status === 'live' ? 'Incomplete' : item.published ? 'Published' : 'Private'}</span>
         </button>)}
-        {!state.games.length && <p className="empty">Enter a completed game to get started.</p>}
+        {!archive.games.length && <p className="empty">Enter a completed game to get started.</p>}
       </section>
       <section className="panel editor" ref={editor}>
         {!current ? <div className="editor-body"><h2>Game details</h2><p>Select a game or enter a completed game.</p></div> : <>
@@ -143,10 +134,10 @@ export default function Admin({ state, write, retry, discard, onSignOut, offline
                 <ol reversed>{[...game.events].reverse().map(play => <li key={play.id}>{play.period <= 4 ? 'Q' + play.period : 'OT' + (play.period - 4)} · {statLabels[play.stat]} · {new Date(play.time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</li>)}</ol>
               </details>}
             </>}
-            {!draft && game && <GameClips key={game.id} gameId={game.id} pending={state.queue.some(command => command.game.id === game.id)} onClipsLoaded={(id, count) => setClipCounts(previous => ({ ...previous, [id]: count }))} />}
+            {!draft && game && <GameClips key={game.id} gameId={game.id} clips={archive.clips.filter(clip => clip.game_id === game.id)} updateArchive={updateArchive} />}
             {!draft && game && !game.published && <div className="edit-details">
-              {Boolean(clipCounts[game.id]) && <p>Remove this game’s video clips before deleting it.</p>}
-              <button className="delete-game" disabled={busy || (Boolean(onSignOut && oneDriveConfigured) && clipCounts[game.id] !== 0)} onClick={() => {
+              {archive.clips.some(clip => clip.game_id === game.id) && <p>Remove this game’s video clips before deleting it.</p>}
+              <button className="delete-game" disabled={busy || archive.clips.some(clip => clip.game_id === game.id)} onClick={() => {
                 if (confirm('Delete the unpublished game against ' + game.opponent + '? This cannot be undone after it syncs.')) {
                   void save('delete', game)
                 }

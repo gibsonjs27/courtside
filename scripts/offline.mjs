@@ -2,7 +2,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 
 const assets = (await readdir('dist/assets')).map(name => 'assets/' + name)
-const files = ['index.html', ...assets]
+const files = ['index.html', 'data/courtside.json', ...assets]
 const hash = createHash('sha256')
 hash.update(await readFile(new URL(import.meta.url)))
 for (const file of files) hash.update(await readFile('dist/' + file))
@@ -38,7 +38,7 @@ self.addEventListener('fetch', event => {
     [self.registration.scope, urls[0]].includes(requestUrl.href);
   if (!navigation && !urls.includes(event.request.url)) return;
   event.respondWith(caches.open(cacheName).then(async cache => {
-    if (!navigation) return (await cache.match(event.request)) ?? fetch(event.request);
+    if (!navigation && !requestUrl.pathname.endsWith('/data/courtside.json')) return (await cache.match(event.request)) ?? fetch(event.request);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3500);
     try {

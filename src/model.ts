@@ -49,24 +49,6 @@ export function summary(game: Game): PublicGame {
   const counts = totals(game)
   return { id, date, opponent, us, them, grade, venue, label, box: counts, pts: points(counts), reb: counts.reb, ast: counts.ast, stl: counts.stl, blk: counts.blk }
 }
-export const demoProfile: Profile = { name: 'Jordan Miller', team: 'Westfield Wolves', number: '24', position: 'Guard', season: '2025–26 Season' }
-export const demoPublic: PublicGame[] = [
-  ['2026-02-14', 'Brookside Bears', 58, 46, 22, 8, 5, 3, 1],
-  ['2026-02-07', 'Northview Hawks', 51, 48, 18, 7, 4, 2, 0],
-  ['2026-01-31', 'Lincoln Lions', 44, 52, 15, 6, 3, 1, 0],
-  ['2026-01-24', 'Cedar Ridge Eagles', 60, 42, 24, 9, 6, 4, 1],
-  ['2026-01-17', 'Eastside Falcons', 49, 41, 13, 6, 4, 2, 0],
-].map(([date, opponent, us, them, pts, reb, ast, stl, blk], index) =>
-  ({ id: 'demo-' + index, date: String(date), opponent: String(opponent), grade: '10', venue: index % 2 ? 'Away' : 'Home', us: Number(us), them: Number(them), pts: Number(pts), reb: Number(reb), ast: Number(ast), stl: Number(stl), blk: Number(blk),
-    box: { ...emptyCounts(), two: Math.floor(Number(pts) / 2), free: Number(pts) % 2, reb: Number(reb), ast: Number(ast), stl: Number(stl), blk: Number(blk) },
-  }))
-export function demoGames(): Game[] {
-  return demoPublic.map(game => ({
-    id: game.id, date: game.date, opponent: game.opponent, us: game.us, them: game.them,
-    grade: game.grade, venue: game.venue, rev: 1, mode: 'box', status: 'final', period: 4, events: [], notes: '', published: true,
-    counts: { ...emptyCounts(), two: Math.floor(game.pts / 2), free: game.pts % 2, reb: game.reb, ast: game.ast, stl: game.stl, blk: game.blk },
-  }))
-}
 export function newGame(): Game {
   const today = new Date()
   today.setMinutes(today.getMinutes() - today.getTimezoneOffset())

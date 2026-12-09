@@ -1,22 +1,15 @@
 import { allowedVideoLink } from './oneDrive'
-import { supabase } from './store'
+import { readSnapshot } from './github'
 
 async function setup() {
   const status = document.querySelector<HTMLParagraphElement>('#status')!
-  if (!supabase) {
-    status.textContent = 'The playback check requires a configured Courtside site.'
-    return
-  }
-  const { data, error } = await supabase.from('published_highlights')
-    .select('id,title,embed_url').order('created_at', { ascending: false })
-  if (error) {
-    status.textContent = 'Could not load the clips. Refresh and try again.'
-    return
-  }
+  const response = await fetch(new URL('data/courtside.json', document.baseURI))
+  if (!response.ok) throw new Error('Could not load the clips.')
+  const { highlights } = readSnapshot(await response.json())
 
   const choices = new Map<string, string>()
   const picker = document.querySelector<HTMLSelectElement>('#clip')!
-  for (const clip of data ?? []) {
+  for (const clip of highlights) {
     const link = allowedVideoLink(clip.embed_url)
     if (!link) continue
     choices.set(clip.id, link)
@@ -49,4 +42,6 @@ async function setup() {
   document.getElementById('tests')!.hidden = false
 }
 
-void setup()
+void setup().catch(() => {
+  document.querySelector('#status')!.textContent = 'Could not load the clips. Refresh and try again.'
+})

@@ -1,5 +1,6 @@
 import { curvePath } from './chartCurve'
 import GameLog from './GameLog'
+import type { Highlight } from './github'
 import { useEffect, useState } from 'react'
 import { gameDate, newest, seasonOf, teamRecord, type Profile, type PublicGame } from './model'
 import rhyderJumper from './rhyder-three-point-jumper.png'
@@ -8,7 +9,7 @@ export function Court() {
   return <div className="court" aria-hidden="true"><div className="court-edge"><div className="court-arc"/><div className="court-key"/><div className="court-circle"/><div className="court-rim"/></div></div>
 }
 
-export default function PublicView({ profile, games }: { profile: Profile | null; games: PublicGame[] }) {
+export default function PublicView({ profile, games, highlights }: { profile: Profile | null; games: PublicGame[]; highlights: Highlight[] }) {
   useEffect(() => {
     if (location.hash === '#highlights' || location.hash === '#game-log') {
       document.getElementById('game-log')?.scrollIntoView()
@@ -59,7 +60,7 @@ export default function PublicView({ profile, games }: { profile: Profile | null
       </div>
     </section>
     <div className="public-grid">
-      <GameLog games={allGames} profile={profile} />
+      <GameLog games={allGames} profile={profile} clips={highlights} />
       <section className="panel trend" aria-labelledby="trend-title">
         <header className="panel-head"><div><h2 id="trend-title">Scoring trend</h2><p>Points over the last {recent.length || 5} games</p></div><a className="all-stats-link" href="#stats-explorer">All Stats</a></header>
         {recent.length ? <>
