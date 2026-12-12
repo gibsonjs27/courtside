@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 3,
+  "revision": 4,
   "profile": {
     "name": "Rhyder V.",
     "team": "Sherman Bearcats",
@@ -251,7 +251,7 @@
       "reb": 0,
       "ast": 0,
       "stl": 0,
-      "blk": 1,
+      "blk": 0,
       "grade": "9",
       "venue": "Home",
       "label": "district",
@@ -265,7 +265,7 @@
         "reb": 0,
         "ast": 0,
         "stl": 0,
-        "blk": 1,
+        "blk": 0,
         "tov": 1,
         "foul": 0
       }
