@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "revision": 1,
   "profile": {
     "name": "Rhyder V.",
     "team": "Sherman Bearcats",
@@ -21,21 +22,21 @@
       "blk": 0,
       "grade": "9",
       "venue": "Away",
+      "label": "district",
       "box": {
-        "ast": 0,
-        "blk": 0,
-        "reb": 2,
-        "stl": 0,
-        "tov": 0,
         "two": 0,
-        "foul": 0,
-        "free": 0,
         "three": 0,
+        "free": 0,
         "missTwo": 0,
+        "missThree": 1,
         "missFree": 0,
-        "missThree": 1
-      },
-      "label": "district"
+        "reb": 2,
+        "ast": 0,
+        "stl": 0,
+        "blk": 0,
+        "tov": 0,
+        "foul": 0
+      }
     },
     {
       "id": "276aac34-144b-4f39-b516-5baff4e5b028",
@@ -50,21 +51,21 @@
       "blk": 2,
       "grade": "9",
       "venue": "Away",
+      "label": "tournament",
       "box": {
-        "ast": 0,
-        "blk": 2,
-        "reb": 3,
-        "stl": 0,
-        "tov": 2,
         "two": 0,
-        "foul": 0,
-        "free": 0,
         "three": 0,
+        "free": 0,
         "missTwo": 0,
+        "missThree": 4,
         "missFree": 0,
-        "missThree": 4
-      },
-      "label": "tournament"
+        "reb": 3,
+        "ast": 0,
+        "stl": 0,
+        "blk": 2,
+        "tov": 2,
+        "foul": 0
+      }
     },
     {
       "id": "0e48b5ee-35d3-4b81-834b-6ccb3508d32d",
@@ -79,21 +80,21 @@
       "blk": 1,
       "grade": "9",
       "venue": "Away",
+      "label": "tournament",
       "box": {
-        "ast": 1,
-        "blk": 1,
-        "reb": 4,
-        "stl": 0,
-        "tov": 0,
         "two": 0,
-        "foul": 0,
-        "free": 0,
         "three": 0,
+        "free": 0,
         "missTwo": 0,
+        "missThree": 3,
         "missFree": 0,
-        "missThree": 3
-      },
-      "label": "tournament"
+        "reb": 4,
+        "ast": 1,
+        "stl": 0,
+        "blk": 1,
+        "tov": 0,
+        "foul": 0
+      }
     },
     {
       "id": "101b95c1-dc57-4266-a535-c1cfe669de8f",
@@ -108,21 +109,21 @@
       "blk": 1,
       "grade": "9",
       "venue": "Away",
+      "label": "tournament",
       "box": {
-        "ast": 0,
-        "blk": 1,
-        "reb": 2,
-        "stl": 0,
-        "tov": 1,
         "two": 0,
-        "foul": 0,
-        "free": 0,
         "three": 0,
+        "free": 0,
         "missTwo": 0,
+        "missThree": 2,
         "missFree": 0,
-        "missThree": 2
-      },
-      "label": "tournament"
+        "reb": 2,
+        "ast": 0,
+        "stl": 0,
+        "blk": 1,
+        "tov": 1,
+        "foul": 0
+      }
     },
     {
       "id": "820228dd-3c28-45ca-a75b-c81fe96b3f44",
@@ -137,21 +138,21 @@
       "blk": 2,
       "grade": "9",
       "venue": "Away",
+      "label": null,
       "box": {
-        "ast": 0,
-        "blk": 2,
-        "reb": 1,
-        "stl": 0,
-        "tov": 0,
         "two": 0,
-        "foul": 20,
-        "free": 0,
         "three": 0,
+        "free": 0,
         "missTwo": 0,
+        "missThree": 1,
         "missFree": 0,
-        "missThree": 1
-      },
-      "label": null
+        "reb": 1,
+        "ast": 0,
+        "stl": 0,
+        "blk": 2,
+        "tov": 0,
+        "foul": 20
+      }
     },
     {
       "id": "a7186f95-35b4-4d5e-9c27-36f1a15c0a56",
@@ -166,21 +167,21 @@
       "blk": 1,
       "grade": "9",
       "venue": "Home",
+      "label": null,
       "box": {
-        "ast": 0,
-        "blk": 1,
-        "reb": 1,
-        "stl": 0,
-        "tov": 0,
         "two": 0,
-        "foul": 2,
-        "free": 0,
         "three": 0,
+        "free": 0,
         "missTwo": 1,
+        "missThree": 1,
         "missFree": 0,
-        "missThree": 1
-      },
-      "label": null
+        "reb": 1,
+        "ast": 0,
+        "stl": 0,
+        "blk": 1,
+        "tov": 0,
+        "foul": 2
+      }
     },
     {
       "id": "bcb8a498-afca-4474-a23e-a7fe5ccec2fe",
@@ -195,21 +196,21 @@
       "blk": 0,
       "grade": "9",
       "venue": "Away",
+      "label": null,
       "box": {
-        "ast": 0,
-        "blk": 0,
-        "reb": 1,
-        "stl": 0,
-        "tov": 0,
         "two": 0,
-        "foul": 0,
-        "free": 0,
         "three": 1,
+        "free": 0,
         "missTwo": 0,
+        "missThree": 3,
         "missFree": 0,
-        "missThree": 3
-      },
-      "label": null
+        "reb": 1,
+        "ast": 0,
+        "stl": 0,
+        "blk": 0,
+        "tov": 0,
+        "foul": 0
+      }
     },
     {
       "id": "473f153c-629e-4281-909d-b801b399b689",
@@ -224,21 +225,50 @@
       "blk": 0,
       "grade": "9",
       "venue": "Away",
+      "label": null,
       "box": {
-        "ast": 0,
-        "blk": 0,
-        "reb": 2,
-        "stl": 0,
-        "tov": 0,
         "two": 0,
-        "foul": 0,
-        "free": 0,
         "three": 1,
+        "free": 0,
         "missTwo": 0,
+        "missThree": 0,
         "missFree": 0,
-        "missThree": 0
-      },
-      "label": null
+        "reb": 2,
+        "ast": 0,
+        "stl": 0,
+        "blk": 0,
+        "tov": 0,
+        "foul": 0
+      }
+    },
+    {
+      "id": "5f2cb050-24f4-438b-845f-37e9afc86295",
+      "date": "2026-12-11",
+      "opponent": "Denison High School",
+      "us": 28,
+      "them": 71,
+      "pts": 6,
+      "reb": 0,
+      "ast": 0,
+      "stl": 0,
+      "blk": 1,
+      "grade": "9",
+      "venue": "Home",
+      "label": "district",
+      "box": {
+        "two": 0,
+        "three": 2,
+        "free": 0,
+        "missTwo": 0,
+        "missThree": 2,
+        "missFree": 0,
+        "reb": 0,
+        "ast": 0,
+        "stl": 0,
+        "blk": 1,
+        "tov": 1,
+        "foul": 0
+      }
     }
   ],
   "highlights": [
@@ -249,6 +279,5 @@
       "embed_url": "https://1drv.ms/v/c/f7e4a0b2bbac35e4/IQRGr8u_X7jyRY2-d7suwL81AYDJWBJm5Aqb-5C0DXU8piQ",
       "inline_player": true
     }
-  ],
-  "revision": 0
+  ]
 }
