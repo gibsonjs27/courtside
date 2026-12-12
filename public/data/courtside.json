@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 1,
+  "revision": 2,
   "profile": {
     "name": "Rhyder V.",
     "team": "Sherman Bearcats",
@@ -277,6 +277,13 @@
       "game_id": "bcb8a498-afca-4474-a23e-a7fe5ccec2fe",
       "title": "3PT Jumper-Frisco",
       "embed_url": "https://1drv.ms/v/c/f7e4a0b2bbac35e4/IQRGr8u_X7jyRY2-d7suwL81AYDJWBJm5Aqb-5C0DXU8piQ",
+      "inline_player": true
+    },
+    {
+      "id": "d097efc5-0f02-4112-8b7c-c592152619c1",
+      "game_id": "5f2cb050-24f4-438b-845f-37e9afc86295",
+      "title": "3PT",
+      "embed_url": "https://1drv.ms/v/c/f7e4a0b2bbac35e4/IQTS4PFqC0dFRIFbVc1Sw2jRAZLSdUHgd6TvjFyEZLnqYaQ",
       "inline_player": true
     }
   ]
