@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 6,
+  "revision": 7,
   "profile": {
     "name": "Rhyder V.",
     "team": "Sherman Bearcats",
@@ -277,7 +277,7 @@
       "us": 23,
       "them": 61,
       "pts": 4,
-      "reb": 0,
+      "reb": 2,
       "ast": 0,
       "stl": 0,
       "blk": 2,
@@ -291,7 +291,7 @@
         "missTwo": 2,
         "missThree": 4,
         "missFree": 1,
-        "reb": 0,
+        "reb": 2,
         "ast": 0,
         "stl": 0,
         "blk": 2,
