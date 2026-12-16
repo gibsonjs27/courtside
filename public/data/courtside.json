@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 4,
+  "revision": 5,
   "profile": {
     "name": "Rhyder V.",
     "team": "Sherman Bearcats",
@@ -268,6 +268,35 @@
         "blk": 0,
         "tov": 1,
         "foul": 0
+      }
+    },
+    {
+      "id": "418db04e-1dac-4708-907a-7d6ceb81add1",
+      "date": "2026-12-15",
+      "opponent": "Melissa High School",
+      "us": 23,
+      "them": 61,
+      "pts": 4,
+      "reb": 0,
+      "ast": 0,
+      "stl": 0,
+      "blk": 2,
+      "grade": "9",
+      "venue": "Away",
+      "label": "district",
+      "box": {
+        "two": 0,
+        "three": 1,
+        "free": 1,
+        "missTwo": 2,
+        "missThree": 4,
+        "missFree": 1,
+        "reb": 0,
+        "ast": 0,
+        "stl": 0,
+        "blk": 2,
+        "tov": 1,
+        "foul": 1
       }
     }
   ],
