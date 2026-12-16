@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 5,
+  "revision": 6,
   "profile": {
     "name": "Rhyder V.",
     "team": "Sherman Bearcats",
@@ -320,6 +320,13 @@
       "game_id": "5f2cb050-24f4-438b-845f-37e9afc86295",
       "title": "3PT",
       "embed_url": "https://1drv.ms/v/c/f7e4a0b2bbac35e4/IQRbjOV95CTrT5nVi64KQbynARJZ9N1buawH0pLQnvdKGxg",
+      "inline_player": true
+    },
+    {
+      "id": "17c0e8e8-3f20-43a7-8855-091e483e945a",
+      "game_id": "418db04e-1dac-4708-907a-7d6ceb81add1",
+      "title": "3PT",
+      "embed_url": "https://1drv.ms/v/c/f7e4a0b2bbac35e4/IQQ3-t3g8nkORrq0FtnbTXIAAft0I5yvAuCvqMo4_tlC2bs",
       "inline_player": true
     }
   ]
