@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 7,
+  "revision": 8,
   "profile": {
     "name": "Rhyder V.",
     "team": "Sherman Bearcats",
@@ -297,6 +297,35 @@
         "blk": 2,
         "tov": 1,
         "foul": 1
+      }
+    },
+    {
+      "id": "817844a8-878d-4278-b693-919f8a9de0d9",
+      "date": "2026-12-18",
+      "opponent": "Community High School",
+      "us": 28,
+      "them": 63,
+      "pts": 2,
+      "reb": 3,
+      "ast": 0,
+      "stl": 0,
+      "blk": 1,
+      "grade": "9",
+      "venue": "Home",
+      "label": "district",
+      "box": {
+        "two": 1,
+        "three": 0,
+        "free": 0,
+        "missTwo": 0,
+        "missThree": 1,
+        "missFree": 0,
+        "reb": 3,
+        "ast": 0,
+        "stl": 0,
+        "blk": 1,
+        "tov": 1,
+        "foul": 0
       }
     }
   ],
